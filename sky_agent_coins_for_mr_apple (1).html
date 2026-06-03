@@ -1,0 +1,2314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sky Agent: Coins for Mr. Apple</title>
+    <!-- Tailwind CSS for modern dashboard and overlay UI -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Font: Inter & Press Start 2P for typography -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=Press+Start+2P&display=swap" rel="stylesheet">
+    <!-- FontAwesome for elegant icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0b132b;
+            overflow: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        .pixel-font {
+            font-family: 'Press Start 2P', monospace;
+        }
+        /* Glassmorphism utility styles */
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.75);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .glow-gold {
+            box-shadow: 0 0 15px rgba(251, 191, 36, 0.6);
+        }
+        .glow-red {
+            box-shadow: 0 0 15px rgba(239, 68, 68, 0.5);
+        }
+        .glow-green {
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.5);
+        }
+        /* Custom scrollbar for level select */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.5);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(251, 191, 36, 0.5);
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="w-screen h-screen flex items-center justify-center relative overflow-hidden text-white">
+
+<!-- Main Game Wrapper -->
+<div id="game-container" class="relative w-full h-full max-w-5xl max-h-[700px] md:rounded-3xl shadow-2xl overflow-hidden glass-panel flex flex-col">
+    
+    <!-- HEADER BAR / STATS -->
+    <div class="w-full bg-slate-900/90 border-b border-slate-800 px-6 py-3 flex justify-between items-center z-20">
+        <div class="flex items-center gap-3">
+            <span class="text-xl font-extrabold text-amber-400 tracking-wider">SKY AGENT</span>
+            <span class="bg-amber-400/10 text-amber-400 px-2 py-0.5 rounded text-xs border border-amber-400/20 font-bold uppercase tracking-widest">COIN RUN</span>
+        </div>
+        
+        <!-- Live Gold Wallet Tracker on Header -->
+        <div class="flex items-center gap-6">
+            <div class="flex items-center gap-2 bg-amber-400/10 border border-amber-400/30 px-3 py-1 rounded-full text-amber-300 text-xs font-black">
+                <span>🪙 WALLET:</span>
+                <span id="header-wallet-amount" class="pixel-font text-[10px]">0</span>
+            </div>
+            <!-- Sound & Music Toggles -->
+            <div class="flex items-center gap-4">
+                <button id="sound-btn" class="text-slate-400 hover:text-white transition-all p-1" title="Toggle Sound">
+                    <i class="fa-solid fa-volume-high text-lg"></i>
+                </button>
+                <button id="home-btn" class="hidden text-slate-400 hover:text-white bg-slate-800 hover:bg-slate-700 px-3 py-1 rounded-lg text-xs font-semibold transition-all">
+                    <i class="fa-solid fa-house mr-1"></i> Home
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN VIEWPORT FOR SCREENS -->
+    <div class="relative flex-1 w-full h-full overflow-hidden flex items-center justify-center">
+
+        <!-- SCREEN 1: HOME MENU -->
+        <div id="screen-home" class="absolute inset-0 w-full h-full flex flex-col justify-between p-8 z-10 bg-gradient-to-b from-sky-900/40 via-slate-950 to-slate-950">
+            <!-- Game Title / Hero Area -->
+            <div class="text-center mt-4">
+                <h1 class="text-4xl md:text-5xl font-black tracking-tight text-white mb-2 uppercase">
+                    Coins For <span class="text-red-500 relative inline-block">Mr. John Apple <span class="absolute -bottom-1 left-0 w-full h-1 bg-red-500 rounded-full"></span></span>
+                </h1>
+                <p class="text-slate-400 max-w-lg mx-auto text-xs md:text-sm mt-3">
+                    Deliver your 15-coin tribute to Mr. Apple, then survive endless Free Play mode to gather gold and buy powerful agent upgrades!
+                </p>
+            </div>
+
+            <!-- Central Hub (Bird Showcase + Play Button) -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 my-auto items-center">
+                <!-- Selected Bird Status Widget -->
+                <div class="bg-slate-900/80 rounded-2xl border border-slate-800 p-5 flex flex-col justify-between h-52 relative overflow-hidden group">
+                    <div class="absolute -right-8 -bottom-8 opacity-10 text-white text-9xl transform group-hover:scale-110 transition-transform duration-500">
+                        <i class="fa-solid fa-crow"></i>
+                    </div>
+                    <div class="flex items-center gap-4">
+                        <div id="home-bird-preview" class="w-16 h-16 rounded-xl bg-slate-800/80 border border-slate-700 flex items-center justify-center text-4xl shadow-inner">
+                            🦅
+                        </div>
+                        <div>
+                            <span class="text-xs font-semibold tracking-widest uppercase text-amber-400">Selected Agent</span>
+                            <h3 id="home-bird-name" class="text-xl font-bold text-white">Eagle</h3>
+                        </div>
+                    </div>
+                    <p id="home-bird-desc" class="text-xs text-slate-400 italic mt-1 leading-tight">
+                        "Heavy, resilient, and ready to dominate the high clouds."
+                    </p>
+                    <div class="grid grid-cols-3 gap-2 mt-2">
+                        <div class="bg-slate-950/60 p-1.5 rounded text-center">
+                            <span class="block text-[9px] text-slate-400 uppercase">Speed</span>
+                            <span id="stat-speed" class="text-xs font-extrabold text-amber-400">6 / 10</span>
+                        </div>
+                        <div class="bg-slate-950/60 p-1.5 rounded text-center">
+                            <span class="block text-[9px] text-slate-400 uppercase">Weight</span>
+                            <span id="stat-weight" class="text-xs font-extrabold text-amber-400">Medium</span>
+                        </div>
+                        <div class="bg-slate-950/60 p-1.5 rounded text-center">
+                            <span class="block text-[9px] text-slate-400 uppercase">Difficulty</span>
+                            <span id="stat-difficulty" class="text-xs font-extrabold text-green-400">Easy</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Action Button Matrix -->
+                <div class="flex flex-col gap-3">
+                    <button id="btn-start-game" class="w-full py-4 rounded-2xl bg-gradient-to-r from-amber-500 to-yellow-400 hover:from-amber-400 hover:to-yellow-300 text-slate-950 font-black text-lg shadow-lg shadow-yellow-500/15 transform hover:-translate-y-0.5 active:translate-y-0 transition-all flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-circle-play text-xl"></i> PLAY CAMPAIGN
+                    </button>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button id="btn-open-birds" class="py-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 text-[11px] font-bold transition-all flex flex-col items-center justify-center gap-1">
+                            <i class="fa-solid fa-feather-pointed text-amber-400 text-sm"></i> CHOOSE BIRD
+                        </button>
+                        <button id="btn-open-levels" class="py-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 text-[11px] font-bold transition-all flex flex-col items-center justify-center gap-1">
+                            <i class="fa-solid fa-map text-amber-400 text-sm"></i> CHOOSE SECTOR
+                        </button>
+                        <button id="btn-open-upgrades" class="py-3 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 hover:border-amber-500/60 text-[11px] font-bold transition-all text-amber-400 flex flex-col items-center justify-center gap-1">
+                            <i class="fa-solid fa-circle-up text-amber-400 text-sm"></i> UPGRADES
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bottom Disclaimer / Save State Reset -->
+            <div class="flex justify-between items-center border-t border-slate-900 pt-4 text-[11px] text-slate-500">
+                <span>Created for the high-flying agents of Mr. John Apple</span>
+                <button id="btn-reset-data" class="hover:text-red-400 transition-all">
+                    <i class="fa-solid fa-trash-can mr-1"></i> Reset Progress
+                </button>
+            </div>
+        </div>
+
+        <!-- SCREEN 2: BIRD SELECTION SCREEN -->
+        <div id="screen-birds" class="hidden absolute inset-0 w-full h-full flex flex-col p-6 z-15 bg-slate-950">
+            <div class="flex justify-between items-center mb-4">
+                <div>
+                    <h2 class="text-xl font-bold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-feather-pointed text-amber-400"></i> Select Your Agent
+                    </h2>
+                    <p class="text-xs text-slate-400">Each bird possesses distinct aerodynamic physics and handling rules.</p>
+                </div>
+                <button id="btn-close-birds" class="bg-slate-900 hover:bg-slate-800 p-2 rounded-lg text-slate-400 hover:text-white transition-all">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Bird Cards Grid -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3 my-auto overflow-y-auto max-h-[420px] pr-1" id="bird-cards-grid">
+                <!-- Dynamically populated via JS -->
+            </div>
+
+            <div class="mt-4 text-center">
+                <p class="text-[11px] text-red-400/80 italic font-medium">
+                    ⚠️ Warning: The Chicken cannot maintain flight properly. It is extremely heavy and will plummet constantly!
+                </p>
+            </div>
+        </div>
+
+        <!-- SCREEN 3: LEVEL SELECTION -->
+        <div id="screen-levels" class="hidden absolute inset-0 w-full h-full flex flex-col p-6 z-15 bg-slate-950">
+            <div class="flex justify-between items-center mb-4">
+                <div>
+                    <h2 class="text-xl font-bold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-map text-amber-400"></i> Campaign Levels
+                    </h2>
+                    <p class="text-xs text-slate-400">Earn Mr. Apple's approval across 20 escalating flight domains.</p>
+                </div>
+                <button id="btn-close-levels" class="bg-slate-900 hover:bg-slate-800 p-2 rounded-lg text-slate-400 hover:text-white transition-all">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Levels Grid -->
+            <div class="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-10 gap-3 my-auto overflow-y-auto max-h-[380px] pr-1" id="level-buttons-grid">
+                <!-- Dynamically populated with 20 level squares -->
+            </div>
+
+            <div class="mt-4 bg-slate-900/60 border border-slate-800/80 p-3 rounded-xl flex items-center justify-between text-xs">
+                <span class="text-slate-400"><i class="fa-solid fa-circle-info text-amber-400 mr-2"></i>Beat current level to unlock the next flight path.</span>
+                <span class="font-semibold text-amber-400" id="campaign-progress-badge">Unlocked: 1 / 20</span>
+            </div>
+        </div>
+
+        <!-- SCREEN 4: UPGRADES TERMINAL -->
+        <div id="screen-upgrades" class="hidden absolute inset-0 w-full h-full flex flex-col p-6 z-15 bg-slate-950">
+            <div class="flex justify-between items-center mb-4">
+                <div>
+                    <h2 class="text-xl font-bold text-amber-400 flex items-center gap-2">
+                        <i class="fa-solid fa-circle-up text-amber-400"></i> Hangar Upgrade Terminal
+                    </h2>
+                    <p class="text-xs text-slate-400">Enhance your agent's wings, engines, and magnet sensors using banked coins!</p>
+                </div>
+                <button id="btn-close-upgrades" class="bg-slate-900 hover:bg-slate-800 p-2 rounded-lg text-slate-400 hover:text-white transition-all">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Upgrades List -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 my-auto" id="upgrades-grid">
+                <!-- Dynamically generated through Javascript -->
+            </div>
+
+            <div class="mt-4 bg-slate-900/60 border border-slate-800/80 p-3 rounded-xl flex items-center justify-between text-xs">
+                <span class="text-slate-400"><i class="fa-solid fa-shield-halved text-emerald-400 mr-2"></i>All upgrades are permanent and apply to every active bird agent.</span>
+                <span class="font-semibold text-emerald-400">Upgrades Secured</span>
+            </div>
+        </div>
+
+        <!-- SCREEN 5: GAMEPLAY CANVAS -->
+        <div id="screen-gameplay" class="hidden absolute inset-0 w-full h-full flex flex-col bg-slate-950">
+            <!-- CANVAS CONTAINER -->
+            <div class="relative flex-1 w-full bg-sky-950 overflow-hidden">
+                <canvas id="game-canvas" class="block w-full h-full"></canvas>
+
+                <!-- LIVE HUD OVERLAYS ON CANVAS -->
+                <!-- Top Left: Stats -->
+                <div class="absolute top-4 left-4 flex gap-3 pointer-events-none">
+                    <!-- Coins Progress Widget -->
+                    <div id="hud-coins-panel" class="glass-panel px-3 py-2 rounded-xl flex items-center gap-2.5 shadow-lg transition-colors duration-300">
+                        <div id="hud-coins-emoji" class="w-8 h-8 rounded-full bg-amber-400/20 flex items-center justify-center text-amber-400 font-extrabold animate-bounce">
+                            🪙
+                        </div>
+                        <div>
+                            <span id="hud-coins-label" class="block text-[9px] text-slate-400 uppercase leading-none font-bold">Target</span>
+                            <span class="text-base font-black text-amber-300 pixel-font" id="hud-coins">0 / 15</span>
+                        </div>
+                    </div>
+
+                    <!-- Lives Left Widget -->
+                    <div class="glass-panel px-3 py-2 rounded-xl flex items-center gap-2.5 shadow-lg">
+                        <div id="hud-lives-container" class="flex gap-1 text-red-500 text-sm">
+                            <i class="fa-solid fa-heart"></i>
+                            <i class="fa-solid fa-heart"></i>
+                            <i class="fa-solid fa-heart"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Top Right: Level and Score -->
+                <div class="absolute top-4 right-4 flex gap-2 pointer-events-none">
+                    <div class="glass-panel px-3 py-1.5 rounded-xl text-right">
+                        <span class="block text-[9px] text-slate-400 uppercase font-bold">Current Level</span>
+                        <span class="text-xs font-black text-sky-300" id="hud-level-name">Level 1</span>
+                    </div>
+                    <div class="glass-panel px-3 py-1.5 rounded-xl text-right">
+                        <span class="block text-[9px] text-slate-400 uppercase font-bold">Distance</span>
+                        <span class="text-xs font-black text-emerald-400" id="hud-score">0m</span>
+                    </div>
+                </div>
+
+                <!-- CENTER ALERTS / RETICLE -->
+                <div id="gameplay-instructions" class="absolute inset-x-0 bottom-16 flex justify-center items-center pointer-events-none transition-all duration-700">
+                    <div class="glass-panel px-4 py-2 rounded-full text-xs text-slate-300 shadow-xl flex items-center gap-2">
+                        <span class="bg-amber-400 text-slate-950 font-bold px-1.5 py-0.5 rounded text-[10px]">PC</span> Space / ↑ / Click / A-D (Move)
+                        <span class="h-3 w-px bg-slate-700"></span>
+                        <span class="bg-amber-400 text-slate-950 font-bold px-1.5 py-0.5 rounded text-[10px]">MOBILE</span> Tap Screen to Flap!
+                    </div>
+                </div>
+
+                <!-- MOBILE ON-SCREEN CONTROLS -->
+                <div id="mobile-control-overlay" class="absolute inset-x-0 bottom-4 flex justify-between px-6 pointer-events-none sm:hidden">
+                    <div class="flex gap-2">
+                        <!-- Left Adjuster -->
+                        <button id="mbtn-left" class="pointer-events-auto w-12 h-12 rounded-xl bg-slate-900/80 active:bg-amber-400 active:text-slate-950 border border-slate-700 flex items-center justify-center text-white transition-all text-xl">
+                            <i class="fa-solid fa-caret-left"></i>
+                        </button>
+                        <!-- Right Adjuster -->
+                        <button id="mbtn-right" class="pointer-events-auto w-12 h-12 rounded-xl bg-slate-900/80 active:bg-amber-400 active:text-slate-950 border border-slate-700 flex items-center justify-center text-white transition-all text-xl">
+                            <i class="fa-solid fa-caret-right"></i>
+                        </button>
+                    </div>
+                    <!-- Thrust / Flap Action Button -->
+                    <button id="mbtn-flap" class="pointer-events-auto w-16 h-16 rounded-2xl bg-amber-500 active:bg-amber-400 border border-yellow-400 flex flex-col items-center justify-center text-slate-950 shadow-lg transition-all">
+                        <i class="fa-solid fa-angles-up text-lg"></i>
+                        <span class="text-[9px] font-bold mt-0.5 uppercase tracking-wider">FLAP</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- SCREEN 6: MR JOHN APPLE CUTAWAY OVERLAY -->
+        <div id="screen-cutaway" class="hidden absolute inset-0 w-full h-full flex flex-col justify-end p-6 z-30 bg-gradient-to-t from-slate-950 via-slate-900/95 to-slate-900/80">
+            <!-- Cutaway Dynamic Stage (Animated presentation of delivery) -->
+            <div class="flex-1 flex flex-col items-center justify-center relative">
+                
+                <!-- Office Backdrop elements -->
+                <div class="absolute inset-0 flex items-center justify-center opacity-5 pointer-events-none">
+                    <i class="fa-solid fa-apple-whole text-[24rem]"></i>
+                </div>
+
+                <!-- Dialogue Balloon -->
+                <div class="glass-panel p-4 rounded-2xl max-w-lg mb-8 relative border border-amber-400/30 glow-gold animate-bounce">
+                    <span class="absolute -bottom-2 left-1/2 transform -translate-x-1/2 w-4 h-4 bg-slate-900 border-r border-b border-amber-400/30 rotate-45"></span>
+                    <p id="apple-dialogue-text" class="text-xs md:text-sm text-amber-200 font-bold tracking-wide text-center">
+                        "Ah, my trusted air courier! Show me the merchandise..."
+                    </p>
+                </div>
+
+                <!-- Scene Characters Layout -->
+                <div class="w-full max-w-md flex justify-between items-end relative h-52 border-b border-slate-800 pb-1">
+                    <!-- Left: Your chosen Bird Agent -->
+                    <div class="flex flex-col items-center">
+                        <div id="cutaway-bird-graphic" class="text-6xl mb-2 animate-bounce">
+                            🦅
+                        </div>
+                        <span id="cutaway-bird-label" class="bg-slate-800 text-slate-300 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider">Falcon</span>
+                    </div>
+
+                    <!-- Middle: Moving / Dropping Coin Stream -->
+                    <div class="flex-1 h-32 relative overflow-hidden" id="cutaway-coin-stream-container">
+                        <!-- Coins will spawn programmatically and fly across the screen -->
+                    </div>
+
+                    <!-- Right: Mr. John Apple at his mahogany desk -->
+                    <div class="flex flex-col items-center relative">
+                        <!-- Red Apple Head Tycoon character rendering -->
+                        <div class="w-24 h-24 relative mb-2 flex items-center justify-center">
+                            <!-- Custom HTML Character -->
+                            <div class="w-16 h-16 rounded-full bg-gradient-to-br from-red-500 to-red-700 relative flex flex-col justify-center items-center shadow-lg border border-red-400">
+                                <!-- Leaf stem -->
+                                <div class="absolute -top-3 left-1/2 transform -translate-x-1/2 w-1.5 h-4 bg-amber-800 rounded-full"></div>
+                                <div class="absolute -top-4 left-6 w-3 h-2 bg-emerald-600 rounded-full rotate-12"></div>
+                                <!-- Cool Sunglasses -->
+                                <div class="flex gap-0.5 mt-2">
+                                    <div class="w-5 h-3 bg-black rounded-b-md border-t border-slate-700"></div>
+                                    <div class="w-1 h-0.5 bg-black"></div>
+                                    <div class="w-5 h-3 bg-black rounded-b-md border-t border-slate-700"></div>
+                                </div>
+                                <!-- Smug Smile -->
+                                <div class="w-4 h-1.5 border-b-2 border-slate-900 rounded-full mt-2"></div>
+                            </div>
+                            <!-- Business Suit Body -->
+                            <div class="absolute bottom-0 w-20 h-8 bg-slate-900 border-t border-slate-800 rounded-t-xl flex justify-center">
+                                <div class="w-4 h-full bg-white flex flex-col items-center">
+                                    <div class="w-1.5 h-1.5 bg-red-600 rounded-full mt-1"></div>
+                                </div>
+                            </div>
+                            <!-- Golden coin jar -->
+                            <div class="absolute bottom-1 -left-4 w-10 h-10 bg-gradient-to-b from-amber-400 to-yellow-600 rounded-b-xl rounded-t-md border border-amber-300 flex items-center justify-center shadow-md">
+                                <span class="text-[10px] text-slate-950 font-black">GOLD</span>
+                            </div>
+                        </div>
+                        <span class="bg-red-500 text-slate-950 px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider">MR. JOHN APPLE</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bottom choices: Go directly to Headquarters OR Enter Endless Free Play -->
+            <div class="flex flex-col items-center gap-2 mt-4 w-full">
+                <div class="flex justify-center items-center gap-1.5 text-xs text-amber-400 font-extrabold mb-1" id="cutaway-coin-counter">
+                    Coins Deposited: <span class="pixel-font" id="cutaway-coins-count">0</span> / 15
+                </div>
+                
+                <div id="cutaway-actions" class="hidden w-full max-w-lg grid grid-cols-1 sm:grid-cols-2 gap-3 justify-center">
+                    <button id="btn-cutaway-freeplay" class="py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-green-500 hover:from-emerald-400 hover:to-green-400 text-slate-950 font-black text-xs tracking-widest transition-all uppercase shadow-lg shadow-emerald-500/15 flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-infinity text-sm"></i> Go Endless Free Play!
+                    </button>
+                    <button id="btn-cutaway-hq" class="py-3.5 rounded-xl bg-slate-850 hover:bg-slate-700 border border-slate-700 text-white font-black text-xs tracking-widest transition-all uppercase flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-house text-sm text-amber-400"></i> Return Headquarters
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- SCREEN 7: FREE PLAY COMPLETED RESULTS OVERLAY -->
+        <div id="screen-freeplay-summary" class="hidden absolute inset-0 w-full h-full flex flex-col items-center justify-center p-6 z-35 bg-slate-950/95 backdrop-blur-md">
+            <div class="w-16 h-16 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-3xl mb-4 border border-emerald-500/30 glow-green animate-bounce">
+                🪙
+            </div>
+            <h2 class="text-3xl font-black text-emerald-400 uppercase mb-2 tracking-wider">FREE PLAY COMPLETE</h2>
+            <p class="text-sm text-slate-400 max-w-md text-center mb-6">
+                Excellent harvest! Your agent completed the sector flight and successfully returned to base with surplus golden coins!
+            </p>
+            
+            <!-- Statistics Card -->
+            <div class="w-full max-w-sm bg-slate-900 border border-slate-800 p-5 rounded-2xl flex flex-col gap-3 mb-6">
+                <div class="flex justify-between text-xs text-slate-400">
+                    <span>Free Play Coins Collected:</span>
+                    <span id="fp-summary-raw" class="font-extrabold text-white">0</span>
+                </div>
+                <div class="flex justify-between text-xs text-slate-400">
+                    <span>Upgrade Multiplier Bonus:</span>
+                    <span id="fp-summary-mult" class="font-extrabold text-amber-400">x1.0</span>
+                </div>
+                <div class="h-px bg-slate-800 my-1"></div>
+                <div class="flex justify-between items-center text-sm font-bold text-emerald-400">
+                    <span>Total Banked Earnings:</span>
+                    <span class="pixel-font text-xs flex items-center gap-1">
+                        🪙 <span id="fp-summary-total">0</span>
+                    </span>
+                </div>
+            </div>
+
+            <div class="flex gap-4 w-full max-w-xs">
+                <button id="btn-fp-shop" class="flex-1 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm transition-all shadow-md shadow-amber-500/10">
+                    <i class="fa-solid fa-cart-shopping mr-1"></i> UPGRADES
+                </button>
+                <button id="btn-fp-home" class="flex-1 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 font-bold text-sm transition-all text-white border border-slate-700">
+                    <i class="fa-solid fa-house mr-1"></i> HOME
+                </button>
+            </div>
+        </div>
+
+        <!-- SCREEN 8: GAME OVER OVERLAY -->
+        <div id="screen-game-over" class="hidden absolute inset-0 w-full h-full flex flex-col items-center justify-center p-6 z-30 bg-slate-950/95 backdrop-blur-md">
+            <div class="w-16 h-16 rounded-full bg-red-500/20 text-red-500 flex items-center justify-center text-3xl mb-4 border border-red-500/30 glow-red animate-pulse">
+                💀
+            </div>
+            <h2 class="text-3xl font-black text-white uppercase mb-2 tracking-wider">AGENT DOWN</h2>
+            <p class="text-sm text-slate-400 max-w-md text-center mb-6" id="game-over-desc">
+                Your agent plummeted or collided too many times! Mr. John Apple is extremely disappointed by your sub-par flight performance.
+            </p>
+            <div class="flex gap-4 w-full max-w-xs">
+                <button id="btn-retry-game" class="flex-1 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 font-bold text-sm transition-all text-white border border-slate-700">
+                    <i class="fa-solid fa-arrow-rotate-left mr-1"></i> TRY AGAIN
+                </button>
+                <button id="btn-over-home" class="flex-1 py-3 rounded-xl bg-red-500 hover:bg-red-400 text-slate-950 font-bold text-sm transition-all">
+                    <i class="fa-solid fa-house mr-1"></i> HOME
+                </button>
+            </div>
+        </div>
+
+        <!-- SCREEN 9: ULTIMATE CAMPAIGN VICTORY OVERLAY -->
+        <div id="screen-campaign-victory" class="hidden absolute inset-0 w-full h-full flex flex-col items-center justify-center p-6 z-35 bg-slate-950/95 backdrop-blur-lg">
+            <div class="w-20 h-20 rounded-full bg-amber-400/20 text-amber-400 flex items-center justify-center text-4xl mb-6 border border-amber-400/30 glow-gold animate-bounce">
+                🏆
+            </div>
+            <h2 class="text-4xl font-black text-amber-400 uppercase mb-2 tracking-widest text-center">CAMPAIGN COMPLETE!</h2>
+            <p class="text-sm text-slate-300 max-w-lg text-center mb-6" id="victory-desc">
+                Unbelievable! You have successfully completed all 20 levels. Mr. John Apple's orchards are funded for generations, and you are declared the ultimate sovereign of the skies!
+            </p>
+            
+            <!-- Special Accessory Showcase -->
+            <div class="bg-amber-400/10 border border-amber-400/30 rounded-2xl p-4 max-w-sm mb-6 flex items-center gap-3">
+                <div class="text-3xl">👑</div>
+                <div class="text-left text-xs">
+                    <span class="block text-amber-300 font-black uppercase">Legendary Crown Unlocked!</span>
+                    <span class="text-slate-400">All your active bird agents are now equipped with majestic golden crowns!</span>
+                </div>
+            </div>
+
+            <button id="btn-victory-home" class="w-full max-w-xs py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm tracking-wider transition-all">
+                RETURN TO HEADQUARTERS
+            </button>
+        </div>
+
+        <!-- SCREEN 10: CUSTOM CONFIRM MODAL -->
+        <div id="confirm-modal" class="hidden absolute inset-0 w-full h-full flex items-center justify-center bg-slate-950/80 backdrop-blur-sm z-50">
+            <div class="glass-panel p-6 rounded-2xl max-w-sm text-center mx-4 border border-red-500/30 shadow-2xl glow-red">
+                <div class="w-12 h-12 rounded-full bg-red-500/10 text-red-500 flex items-center justify-center text-xl mx-auto mb-3">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                </div>
+                <h3 class="text-lg font-bold text-white mb-2">Reset Progress?</h3>
+                <p class="text-xs text-slate-400 mb-5">This will lock all flight sectors except Sector 1 and erase all purchased hangar upgrades. This action is permanent.</p>
+                <div class="flex gap-3">
+                    <button id="btn-confirm-cancel" class="flex-1 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300 transition-all">
+                        Cancel
+                    </button>
+                    <button id="btn-confirm-accept" class="flex-1 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-xs font-black text-white transition-all uppercase tracking-wide">
+                        Yes, Reset
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+
+// --- BIRD DATA ---
+const BIRDS = [
+    {
+        id: "crow",
+        name: "Crow",
+        emoji: "🐦‍⬛",
+        speed: 5,
+        gravity: 0.14,
+        flapForce: -3.8,
+        difficulty: "Normal",
+        difficultyColor: "text-green-400",
+        lives: 3,
+        description: "A reliable, highly intelligent scout bird. Jack of all sky trades.",
+        hasCrown: false
+    },
+    {
+        id: "falcon",
+        name: "Falcon",
+        emoji: "🦅",
+        speed: 8,
+        gravity: 0.20,
+        flapForce: -5.0,
+        difficulty: "Hard",
+        difficultyColor: "text-amber-400",
+        lives: 3,
+        description: "The ultimate speed demon of the skies. Fast but demands extreme reflexes.",
+        hasCrown: false
+    },
+    {
+        id: "hawk",
+        name: "Hawk",
+        emoji: "🦉",
+        speed: 6,
+        gravity: 0.12,
+        flapForce: -3.9,
+        difficulty: "Normal",
+        difficultyColor: "text-green-400",
+        lives: 3,
+        description: "Sharp eyes and excellent gliding capabilities. Very balanced.",
+        hasCrown: false
+    },
+    {
+        id: "eagle",
+        name: "Eagle",
+        emoji: "🦅",
+        speed: 4,
+        gravity: 0.22,
+        flapForce: -5.2,
+        difficulty: "Easy",
+        difficultyColor: "text-emerald-400",
+        lives: 4, // Extra health/tankiness
+        description: "Majestic, heavy-duty, and resilient. Starts with an extra Life.",
+        hasCrown: false
+    },
+    {
+        id: "chicken",
+        name: "Chicken (Gag)",
+        emoji: "🐔",
+        speed: 2,
+        gravity: 0.45, // Absurdly heavy
+        flapForce: -2.7, // Exceptionally weak flap
+        difficulty: "NIGHTMARE",
+        difficultyColor: "text-red-500 font-extrabold animate-pulse",
+        lives: 1, // 1 life challenge
+        description: "Cannot fly. Heavy as a brick. Weak flaps. Absolute least favorite of Mr. Apple.",
+        hasCrown: false
+    }
+];
+
+// --- LEVEL CONFIGURATIONS ---
+const TOTAL_LEVELS = 20;
+const LEVELS_DATA = [];
+
+// Seeded level parameters for unique layouts
+for (let i = 1; i <= TOTAL_LEVELS; i++) {
+    LEVELS_DATA.push({
+        num: i,
+        name: `Air Sector ${i}`,
+        baseSpeed: 1.5 + (i * 0.15),
+        obstacleFrequency: Math.max(120, 260 - (i * 8)),
+        windStrength: i >= 5 ? 0.05 * (i - 4) : 0, // Wind pushing backwards
+        obstacleTypes: i < 5 ? ["cloud", "balloon"] : 
+                       i < 10 ? ["cloud", "balloon", "spike"] : 
+                       ["cloud", "balloon", "spike", "drone"],
+        skyColor: i <= 5 ? "from-sky-400 to-sky-700" :
+                  i <= 10 ? "from-indigo-600 to-slate-900" :
+                  i <= 15 ? "from-violet-950 via-slate-900 to-slate-950" :
+                  "from-amber-950 via-red-950 to-slate-950"
+    });
+}
+
+// --- UPGRADE DETAILS ---
+const UPGRADES_META = [
+    {
+        id: "magnet",
+        name: "Magnetic Wings",
+        desc: "Pulls gold coins towards your agent from a distance.",
+        icon: "fa-magnet",
+        maxTier: 3,
+        costs: [40, 90, 180],
+        tierText: ["None", "60px Range", "120px Range", "180px Range"]
+    },
+    {
+        id: "health",
+        name: "Reinforced Plumage",
+        desc: "Permanently start every run with extra starting lives.",
+        icon: "fa-shield-heart",
+        maxTier: 3,
+        costs: [80, 160, 320],
+        tierText: ["None", "+1 Starting Life", "+2 Starting Lives", "+3 Starting Lives"]
+    },
+    {
+        id: "speed",
+        name: "Jetstream Feathers",
+        desc: "Boosts maneuverability and horizontal flight adjustment speed.",
+        icon: "fa-gauge-high",
+        maxTier: 3,
+        costs: [50, 100, 200],
+        tierText: ["None", "+15% Velocity", "+30% Velocity", "+45% Velocity"]
+    },
+    {
+        id: "multiplier",
+        name: "Tycoon Contracts",
+        desc: "Multiplies gold coins banked while flying in Free Play mode.",
+        icon: "fa-file-invoice-dollar",
+        maxTier: 3,
+        costs: [100, 220, 450],
+        tierText: ["x1.0 Multiplier", "x2.0 Multiplier", "x3.0 Multiplier", "x4.0 Multiplier"]
+    }
+];
+
+// --- STATE MANAGER ---
+const state = {
+    currentScreen: "home", // home, birds, levels, upgrades, gameplay, cutaway, freeplay-summary, over, victory
+    selectedBirdId: "crow",
+    unlockedLevel: 1,
+    activeLevelNum: 1,
+    coinsCollected: 0,
+    freePlayActive: false,
+    freePlayCoins: 0,
+    bankedCoins: 0,
+    upgrades: {
+        magnet: 0,
+        health: 0,
+        speed: 0,
+        multiplier: 0
+    },
+    score: 0,
+    lives: 3,
+    muted: false,
+    campaignCompleted: false
+};
+
+// --- GAME WORLD INSTANCES ---
+let canvas, ctx;
+let animationFrameId = null;
+let gameLoopActive = false;
+let obstacles = [];
+let coins = [];
+let particles = [];
+let backgroundLayers = [];
+let framesElapsed = 0;
+let distanceTraveled = 0;
+
+// Bird Player object
+const player = {
+    x: 100,
+    y: 200,
+    width: 44,
+    height: 32,
+    velocityY: 0,
+    gravity: 0.14,
+    flapForce: -3.8,
+    speed: 5,
+    visualAngle: 0,
+    flapCooldown: 0,
+    invulnerableFrames: 0
+};
+
+// Mobile Touch Control Adjustments
+let isHoldingLeft = false;
+let isHoldingRight = false;
+
+
+// --- WEB AUDIO SYNTHESIZER ---
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+function playSynthSound(type) {
+    if (state.muted) return;
+    try {
+        if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+        }
+        
+        const osc = audioCtx.createOscillator();
+        const gainNode = audioCtx.createGain();
+        osc.connect(gainNode);
+        gainNode.connect(audioCtx.destination);
+
+        const now = audioCtx.currentTime;
+
+        if (type === "flap") {
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(150, now);
+            osc.frequency.exponentialRampToValueAtTime(320, now + 0.1);
+            gainNode.gain.setValueAtTime(0.15, now);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+            osc.start(now);
+            osc.stop(now + 0.1);
+        } else if (type === "cluck") {
+            // Chicken flap squawk
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(350, now);
+            osc.frequency.exponentialRampToValueAtTime(800, now + 0.08);
+            gainNode.gain.setValueAtTime(0.2, now);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
+            osc.start(now);
+            osc.stop(now + 0.12);
+        } else if (type === "coin") {
+            // High pitch double-ding
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(987.77, now); // B5
+            osc.frequency.setValueAtTime(1318.51, now + 0.08); // E6
+            gainNode.gain.setValueAtTime(0.1, now);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+            osc.start(now);
+            osc.stop(now + 0.25);
+        } else if (type === "crash") {
+            // Low white-noise explosion mimic
+            osc.type = "sawtooth";
+            osc.frequency.setValueAtTime(120, now);
+            osc.frequency.linearRampToValueAtTime(30, now + 0.3);
+            gainNode.gain.setValueAtTime(0.3, now);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+            osc.start(now);
+            osc.stop(now + 0.3);
+        } else if (type === "victory") {
+            // Short victory fanfare
+            osc.type = "triangle";
+            const notes = [523.25, 659.25, 783.99, 1046.50]; // C, E, G, C
+            notes.forEach((freq, idx) => {
+                const noteOsc = audioCtx.createOscillator();
+                const noteGain = audioCtx.createGain();
+                noteOsc.type = "triangle";
+                noteOsc.frequency.setValueAtTime(freq, now + idx * 0.1);
+                noteGain.connect(audioCtx.destination);
+                noteOsc.connect(noteGain);
+                noteGain.gain.setValueAtTime(0.12, now + idx * 0.1);
+                noteGain.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.1 + 0.2);
+                noteOsc.start(now + idx * 0.1);
+                noteOsc.stop(now + idx * 0.1 + 0.2);
+            });
+        } else if (type === "register") {
+            // Retro cash register chink
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(1800, now);
+            osc.frequency.exponentialRampToValueAtTime(2500, now + 0.05);
+            gainNode.gain.setValueAtTime(0.15, now);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+            osc.start(now);
+            osc.stop(now + 0.15);
+        }
+    } catch (e) {
+        console.warn("Audio Context init/playback failed:", e);
+    }
+}
+
+
+// --- PERSISTENCE / SAVING ---
+function loadProgress() {
+    const savedLvl = localStorage.getItem("sky_agent_unlocked_level");
+    const campaignCompleted = localStorage.getItem("sky_agent_campaign_completed") === "true";
+    const banked = localStorage.getItem("sky_agent_banked_coins");
+    const savedUpgrades = localStorage.getItem("sky_agent_upgrades");
+
+    if (savedLvl) {
+        state.unlockedLevel = Math.min(parseInt(savedLvl, 10), TOTAL_LEVELS);
+    }
+    state.campaignCompleted = campaignCompleted;
+    
+    if (banked) {
+        state.bankedCoins = parseInt(banked, 10);
+    }
+
+    if (savedUpgrades) {
+        try {
+            state.upgrades = JSON.parse(savedUpgrades);
+        } catch (e) {
+            console.error("Failed loading upgrades configuration, using defaults.");
+        }
+    }
+
+    // Ensure state active level matches unlocked level
+    state.activeLevelNum = state.unlockedLevel;
+    updateUI();
+}
+
+function saveProgress() {
+    localStorage.setItem("sky_agent_unlocked_level", state.unlockedLevel);
+    localStorage.setItem("sky_agent_campaign_completed", state.campaignCompleted);
+    localStorage.setItem("sky_agent_banked_coins", state.bankedCoins);
+    localStorage.setItem("sky_agent_upgrades", JSON.stringify(state.upgrades));
+    updateUI();
+}
+
+function resetProgress() {
+    localStorage.clear();
+    state.unlockedLevel = 1;
+    state.activeLevelNum = 1;
+    state.campaignCompleted = false;
+    state.bankedCoins = 0;
+    state.upgrades = {
+        magnet: 0,
+        health: 0,
+        speed: 0,
+        multiplier: 0
+    };
+    updateUI();
+    playSynthSound("crash");
+}
+
+
+// --- DOM ELEMENTS MAP ---
+const elements = {
+    screenHome: document.getElementById("screen-home"),
+    screenBirds: document.getElementById("screen-birds"),
+    screenLevels: document.getElementById("screen-levels"),
+    screenUpgrades: document.getElementById("screen-upgrades"),
+    screenGameplay: document.getElementById("screen-gameplay"),
+    screenCutaway: document.getElementById("screen-cutaway"),
+    screenFreePlaySummary: document.getElementById("screen-freeplay-summary"),
+    screenGameOver: document.getElementById("screen-game-over"),
+    screenVictory: document.getElementById("screen-campaign-victory"),
+    
+    homeBirdPreview: document.getElementById("home-bird-preview"),
+    homeBirdName: document.getElementById("home-bird-name"),
+    homeBirdDesc: document.getElementById("home-bird-desc"),
+    statSpeed: document.getElementById("stat-speed"),
+    statWeight: document.getElementById("stat-weight"),
+    statDifficulty: document.getElementById("stat-difficulty"),
+
+    btnStartGame: document.getElementById("btn-start-game"),
+    btnOpenBirds: document.getElementById("btn-open-birds"),
+    btnOpenLevels: document.getElementById("btn-open-levels"),
+    btnOpenUpgrades: document.getElementById("btn-open-upgrades"),
+    btnCloseBirds: document.getElementById("btn-close-birds"),
+    btnCloseLevels: document.getElementById("btn-close-levels"),
+    btnCloseUpgrades: document.getElementById("btn-close-upgrades"),
+    btnResetData: document.getElementById("btn-reset-data"),
+    btnHome: document.getElementById("home-btn"),
+    btnSound: document.getElementById("sound-btn"),
+    
+    btnCutawayFreePlay: document.getElementById("btn-cutaway-freeplay"),
+    btnCutawayHQ: document.getElementById("btn-cutaway-hq"),
+    btnRetryGame: document.getElementById("btn-retry-game"),
+    btnOverHome: document.getElementById("btn-over-home"),
+    btnVictoryHome: document.getElementById("btn-victory-home"),
+    
+    btnFPShop: document.getElementById("btn-fp-shop"),
+    btnFPHome: document.getElementById("btn-fp-home"),
+
+    hudCoinsPanel: document.getElementById("hud-coins-panel"),
+    hudCoinsEmoji: document.getElementById("hud-coins-emoji"),
+    hudCoinsLabel: document.getElementById("hud-coins-label"),
+    hudCoins: document.getElementById("hud-coins"),
+    hudLivesContainer: document.getElementById("hud-lives-container"),
+    hudLevelName: document.getElementById("hud-level-name"),
+    hudScore: document.getElementById("hud-score"),
+    gameplayInstructions: document.getElementById("gameplay-instructions"),
+
+    birdCardsGrid: document.getElementById("bird-cards-grid"),
+    levelButtonsGrid: document.getElementById("level-buttons-grid"),
+    upgradesGrid: document.getElementById("upgrades-grid"),
+    campaignProgressBadge: document.getElementById("campaign-progress-badge"),
+    headerWalletAmount: document.getElementById("header-wallet-amount"),
+
+    cutawayBirdGraphic: document.getElementById("cutaway-bird-graphic"),
+    cutawayBirdLabel: document.getElementById("cutaway-bird-label"),
+    cutawayCoinCounter: document.getElementById("cutaway-coins-count"),
+    appleDialogueText: document.getElementById("apple-dialogue-text"),
+    cutawayCoinStreamContainer: document.getElementById("cutaway-coin-stream-container"),
+    cutawayActions: document.getElementById("cutaway-actions"),
+
+    fpSummaryRaw: document.getElementById("fp-summary-raw"),
+    fpSummaryMult: document.getElementById("fp-summary-mult"),
+    fpSummaryTotal: document.getElementById("fp-summary-total"),
+
+    gameOverDesc: document.getElementById("game-over-desc"),
+    victoryDesc: document.getElementById("victory-desc"),
+
+    mbtnLeft: document.getElementById("mbtn-left"),
+    mbtnRight: document.getElementById("mbtn-right"),
+    mbtnFlap: document.getElementById("mbtn-flap")
+};
+
+
+// --- INTERACTIVE NAVIGATION & SCREEN TRIGGERS ---
+
+// Global Screen Transition Manager
+function showScreen(screenId) {
+    state.currentScreen = screenId;
+    elements.screenHome.classList.add("hidden");
+    elements.screenBirds.classList.add("hidden");
+    elements.screenLevels.classList.add("hidden");
+    elements.screenUpgrades.classList.add("hidden");
+    elements.screenGameplay.classList.add("hidden");
+    elements.screenCutaway.classList.add("hidden");
+    elements.screenFreePlaySummary.classList.add("hidden");
+    elements.screenGameOver.classList.add("hidden");
+    elements.screenVictory.classList.add("hidden");
+    elements.btnHome.classList.add("hidden");
+
+    if (screenId === "home") {
+        elements.screenHome.classList.remove("hidden");
+    } else if (screenId === "birds") {
+        elements.screenBirds.classList.remove("hidden");
+        buildBirdCards();
+    } else if (screenId === "levels") {
+        elements.screenLevels.classList.remove("hidden");
+        buildLevelGrid();
+    } else if (screenId === "upgrades") {
+        elements.screenUpgrades.classList.remove("hidden");
+        buildUpgradesTerminal();
+    } else if (screenId === "gameplay") {
+        elements.screenGameplay.classList.remove("hidden");
+        elements.btnHome.classList.remove("hidden");
+    } else if (screenId === "cutaway") {
+        elements.screenCutaway.classList.remove("hidden");
+    } else if (screenId === "freeplay-summary") {
+        elements.screenFreePlaySummary.classList.remove("hidden");
+    } else if (screenId === "over") {
+        elements.screenGameOver.classList.remove("hidden");
+    } else if (screenId === "victory") {
+        elements.screenVictory.classList.remove("hidden");
+    }
+}
+
+// Bind Screen Navigation Events
+elements.btnOpenBirds.addEventListener("click", () => showScreen("birds"));
+elements.btnOpenLevels.addEventListener("click", () => showScreen("levels"));
+elements.btnOpenUpgrades.addEventListener("click", () => showScreen("upgrades"));
+elements.btnCloseBirds.addEventListener("click", () => showScreen("home"));
+elements.btnCloseLevels.addEventListener("click", () => showScreen("home"));
+elements.btnCloseUpgrades.addEventListener("click", () => showScreen("home"));
+
+elements.btnHome.addEventListener("click", () => {
+    stopGameEngine();
+    showScreen("home");
+});
+
+// Custom Modal confirmation for resetting progress
+elements.btnResetData.addEventListener("click", () => {
+    const modal = document.getElementById("confirm-modal");
+    modal.classList.remove("hidden");
+
+    document.getElementById("btn-confirm-cancel").onclick = () => {
+        modal.classList.add("hidden");
+    };
+
+    document.getElementById("btn-confirm-accept").onclick = () => {
+        modal.classList.add("hidden");
+        resetProgress();
+    };
+});
+
+elements.btnSound.addEventListener("click", () => {
+    state.muted = !state.muted;
+    elements.btnSound.innerHTML = state.muted 
+        ? `<i class="fa-solid fa-volume-xmark text-lg text-red-500"></i>` 
+        : `<i class="fa-solid fa-volume-high text-lg text-slate-400 hover:text-white"></i>`;
+});
+
+elements.btnStartGame.addEventListener("click", () => {
+    initGameEngine(state.activeLevelNum);
+});
+
+elements.btnRetryGame.addEventListener("click", () => {
+    initGameEngine(state.activeLevelNum);
+});
+
+elements.btnOverHome.addEventListener("click", () => showScreen("home"));
+elements.btnVictoryHome.addEventListener("click", () => showScreen("home"));
+
+// Free Play Finish Routing
+elements.btnFPShop.addEventListener("click", () => showScreen("upgrades"));
+elements.btnFPHome.addEventListener("click", () => showScreen("home"));
+
+
+// Populate Bird Selector List
+function buildBirdCards() {
+    elements.birdCardsGrid.innerHTML = "";
+    BIRDS.forEach(bird => {
+        const isSelected = state.selectedBirdId === bird.id;
+        const card = document.createElement("button");
+        card.className = `p-4 rounded-xl flex flex-col justify-between text-left transition-all border ${
+            isSelected 
+                ? "bg-amber-400/10 border-amber-400 shadow-lg shadow-amber-400/10" 
+                : "bg-slate-900 border-slate-800 hover:border-slate-700"
+        } relative overflow-hidden group`;
+
+        const difficultyMarkup = bird.id === "chicken"
+            ? `<span class="bg-red-500/20 text-red-500 px-1.5 py-0.5 rounded text-[8px] font-black uppercase tracking-widest leading-none">${bird.difficulty}</span>`
+            : `<span class="bg-slate-800 text-slate-300 px-1.5 py-0.5 rounded text-[8px] font-semibold uppercase tracking-widest leading-none">${bird.difficulty}</span>`;
+
+        const crownMarkup = state.campaignCompleted 
+            ? `<span class="absolute top-2 right-2 text-base animate-bounce">👑</span>` 
+            : "";
+
+        card.innerHTML = `
+            ${crownMarkup}
+            <div class="flex items-center gap-3 mb-2">
+                <span class="text-3xl">${bird.emoji}</span>
+                <div>
+                    <h3 class="font-bold text-xs text-white leading-tight">${bird.name}</h3>
+                    ${difficultyMarkup}
+                </div>
+            </div>
+            <p class="text-[10px] text-slate-400 leading-normal mb-3 flex-1">${bird.description}</p>
+            <div class="w-full grid grid-cols-2 gap-1.5 text-[9px] border-t border-slate-800/80 pt-2 text-slate-400">
+                <div>Speed: <span class="font-bold text-white">${bird.speed}</span></div>
+                <div>Gravity: <span class="font-bold text-white">${bird.gravity}</span></div>
+            </div>
+        `;
+
+        card.addEventListener("click", () => {
+            state.selectedBirdId = bird.id;
+            updateUI();
+            buildBirdCards();
+            playSynthSound("flap");
+        });
+
+        elements.birdCardsGrid.appendChild(card);
+    });
+}
+
+// Populate Level Grid Map
+function buildLevelGrid() {
+    elements.levelButtonsGrid.innerHTML = "";
+    LEVELS_DATA.forEach(lvl => {
+        const isUnlocked = lvl.num <= state.unlockedLevel;
+        const isActive = lvl.num === state.activeLevelNum;
+        
+        const btn = document.createElement("button");
+        let styleClasses = "w-full aspect-square flex flex-col justify-center items-center rounded-xl font-bold transition-all border text-center ";
+        
+        if (!isUnlocked) {
+            styleClasses += "bg-slate-950 text-slate-600 border-slate-900/60 cursor-not-allowed";
+        } else if (isActive) {
+            styleClasses += "bg-amber-400 text-slate-950 border-amber-300 shadow-md shadow-amber-400/20 scale-105 z-10";
+        } else {
+            styleClasses += "bg-slate-900 text-slate-300 border-slate-800 hover:bg-slate-800 hover:text-white hover:border-slate-700";
+        }
+
+        btn.className = styleClasses;
+        btn.disabled = !isUnlocked;
+        
+        btn.innerHTML = `
+            <span class="text-xs leading-none">Sector</span>
+            <span class="text-lg font-black leading-none mt-1">${lvl.num}</span>
+            ${!isUnlocked ? '<i class="fa-solid fa-lock text-[9px] mt-1 opacity-70"></i>' : ""}
+        `;
+
+        btn.addEventListener("click", () => {
+            if (isUnlocked) {
+                state.activeLevelNum = lvl.num;
+                updateUI();
+                buildLevelGrid();
+                playSynthSound("flap");
+            }
+        });
+
+        elements.levelButtonsGrid.appendChild(btn);
+    });
+}
+
+function buildUpgradesTerminal() {
+    elements.upgradesGrid.innerHTML = "";
+    
+    UPGRADES_META.forEach(upgrade => {
+        const currentTier = state.upgrades[upgrade.id] || 0;
+        const isMaxed = currentTier >= upgrade.maxTier;
+        const cost = isMaxed ? 0 : upgrade.costs[currentTier];
+        const hasEnough = state.bankedCoins >= cost;
+
+        const card = document.createElement("div");
+        card.className = "p-4 rounded-2xl bg-slate-900 border border-slate-800 flex flex-col justify-between gap-3 relative overflow-hidden";
+        
+        // Render rating tier bars (dots)
+        let stars = "";
+        for (let t = 1; t <= upgrade.maxTier; t++) {
+            if (t <= currentTier) {
+                stars += `<div class="w-3 h-3 rounded-full bg-amber-400"></div>`;
+            } else {
+                stars += `<div class="w-3 h-3 rounded-full bg-slate-800 border border-slate-700"></div>`;
+            }
+        }
+
+        // Action button code depending on maxed tier
+        let actionBtnMarkup = "";
+        if (isMaxed) {
+            actionBtnMarkup = `
+                <button class="w-full py-2.5 rounded-xl bg-slate-850 text-slate-500 font-extrabold text-xs uppercase cursor-not-allowed flex items-center justify-center gap-1" disabled>
+                    <i class="fa-solid fa-circle-check text-emerald-500"></i> MAXED OUT
+                </button>
+            `;
+        } else {
+            const btnClass = hasEnough 
+                ? "bg-amber-400 hover:bg-amber-300 text-slate-950 shadow-md shadow-amber-400/10 hover:-translate-y-0.5" 
+                : "bg-slate-800 text-slate-500 border border-slate-750 cursor-not-allowed";
+            
+            actionBtnMarkup = `
+                <button class="w-full py-2.5 rounded-xl font-extrabold text-xs uppercase transition-all flex items-center justify-center gap-2 ${btnClass}" ${!hasEnough ? 'disabled' : ''}>
+                    <span>Buy Upgrade</span>
+                    <span class="bg-black/10 px-2 py-0.5 rounded text-[11px] font-black">🪙 ${cost}</span>
+                </button>
+            `;
+        }
+
+        card.innerHTML = `
+            <div class="flex items-start justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-amber-400/10 border border-amber-400/20 flex items-center justify-center text-amber-400 text-lg">
+                        <i class="fa-solid ${upgrade.icon}"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-extrabold text-sm text-white">${upgrade.name}</h3>
+                        <span class="text-[10px] text-amber-300 font-bold tracking-wide">${upgrade.tierText[currentTier]}</span>
+                    </div>
+                </div>
+                <div class="flex gap-1 mt-1">
+                    ${stars}
+                </div>
+            </div>
+            
+            <p class="text-[11px] text-slate-400 leading-relaxed">${upgrade.desc}</p>
+            
+            <div class="mt-1">
+                ${actionBtnMarkup}
+            </div>
+        `;
+
+        // Purchase button event hooking
+        if (!isMaxed && hasEnough) {
+            const btn = card.querySelector("button");
+            btn.addEventListener("click", () => {
+                state.bankedCoins -= cost;
+                state.upgrades[upgrade.id] = currentTier + 1;
+                playSynthSound("register");
+                saveProgress();
+                buildUpgradesTerminal();
+                updateUI();
+            });
+        }
+
+        elements.upgradesGrid.appendChild(card);
+    });
+}
+
+// Refresh top dashboard bars on menu
+function updateUI() {
+    const selectedBird = BIRDS.find(b => b.id === state.selectedBirdId);
+    
+    // Update main dashboard bird visual
+    elements.homeBirdPreview.textContent = selectedBird.emoji;
+    elements.homeBirdName.textContent = selectedBird.name;
+    elements.homeBirdDesc.textContent = `"${selectedBird.description}"`;
+    elements.statSpeed.textContent = `${selectedBird.speed + (state.upgrades.speed * 1)} / 10`;
+    elements.statWeight.textContent = selectedBird.gravity > 0.3 ? "Extremely Heavy" : selectedBird.gravity > 0.18 ? "Heavy" : "Normal";
+    
+    elements.statDifficulty.className = `text-xs font-extrabold ${selectedBird.difficultyColor}`;
+    elements.statDifficulty.textContent = selectedBird.difficulty;
+
+    elements.campaignProgressBadge.textContent = `Unlocked Flight Path: Sector ${state.unlockedLevel} / 20`;
+    elements.headerWalletAmount.textContent = state.bankedCoins.toLocaleString();
+}
+
+
+// --- KEYBOARD LISTENER ATTACHMENT ---
+const keyboardState = {};
+window.addEventListener("keydown", (e) => {
+    keyboardState[e.code] = true;
+    
+    if (state.currentScreen === "gameplay") {
+        if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") {
+            triggerFlapThrust();
+        }
+    }
+});
+
+window.addEventListener("keyup", (e) => {
+    keyboardState[e.code] = false;
+});
+
+// Canvas touch hook for intuitive mobile tapping
+window.addEventListener("touchstart", (e) => {
+    if (state.currentScreen === "gameplay") {
+        if (!e.target.closest("#mobile-control-overlay") && !e.target.closest("#home-btn")) {
+            triggerFlapThrust();
+        }
+    }
+}, { passive: true });
+
+// Mobile Specific Holding actions
+elements.mbtnLeft.addEventListener("touchstart", (e) => { e.preventDefault(); isHoldingLeft = true; });
+elements.mbtnLeft.addEventListener("touchend", (e) => { e.preventDefault(); isHoldingLeft = false; });
+elements.mbtnRight.addEventListener("touchstart", (e) => { e.preventDefault(); isHoldingRight = true; });
+elements.mbtnRight.addEventListener("touchend", (e) => { e.preventDefault(); isHoldingRight = false; });
+elements.mbtnFlap.addEventListener("touchstart", (e) => {
+    e.preventDefault();
+    triggerFlapThrust();
+});
+
+// Correct global declaration of resizeCanvas
+function resizeCanvas() {
+    if (canvas && canvas.parentElement) {
+        canvas.width = canvas.parentElement.clientWidth;
+        canvas.height = canvas.parentElement.clientHeight;
+    }
+}
+
+// Resizing initialization
+function initCanvasResize() {
+    canvas = document.getElementById("game-canvas");
+    ctx = canvas.getContext("2d");
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+}
+
+
+// --- GAMEPLAY SYSTEM ARCHITECTURE ---
+
+function triggerFlapThrust() {
+    if (!gameLoopActive) return;
+    
+    player.velocityY = player.flapForce;
+    player.flapCooldown = 15;
+    
+    if (state.selectedBirdId === "chicken") {
+        playSynthSound("cluck");
+        for (let i = 0; i < 5; i++) {
+            particles.push(new FeatherParticle(player.x, player.y));
+        }
+    } else {
+        playSynthSound("flap");
+    }
+}
+
+// Feather particle logic (Chicken)
+class FeatherParticle {
+    constructor(x, y) {
+        this.x = x + Math.random() * 20 - 10;
+        this.y = y + Math.random() * 10;
+        this.vx = (Math.random() - 0.7) * 2;
+        this.vy = Math.random() * 2 + 1;
+        this.size = Math.random() * 5 + 4;
+        this.alpha = 1.0;
+        this.color = ["#f8fafc", "#e2e8f0", "#cbd5e1"][Math.floor(Math.random() * 3)];
+        this.angle = Math.random() * Math.PI * 2;
+        this.rotSpeed = (Math.random() - 0.5) * 0.1;
+    }
+    update() {
+        this.x += this.vx;
+        this.y += this.vy;
+        this.angle += this.rotSpeed;
+        this.alpha -= 0.02;
+    }
+    draw(ctx) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, this.alpha);
+        ctx.translate(this.x, this.y);
+        ctx.rotate(this.angle);
+        ctx.fillStyle = this.color;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, this.size, this.size/2, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    }
+}
+
+// Sparkle particle when coin is collected
+class GoldSparkle {
+    constructor(x, y) {
+        this.x = x;
+        this.y = y;
+        this.vx = (Math.random() - 0.5) * 4;
+        this.vy = (Math.random() - 0.5) * 4;
+        this.size = Math.random() * 4 + 2;
+        this.alpha = 1;
+        this.decay = Math.random() * 0.03 + 0.02;
+    }
+    update() {
+        this.x += this.vx;
+        this.y += this.vy;
+        this.alpha -= this.decay;
+    }
+    draw(ctx) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, this.alpha);
+        ctx.fillStyle = "#fbbf24";
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    }
+}
+
+// Explosion particle when player crashes
+class CrashParticle {
+    constructor(x, y) {
+        this.x = x;
+        this.y = y;
+        this.vx = (Math.random() - 0.5) * 8;
+        this.vy = (Math.random() - 0.5) * 8;
+        this.size = Math.random() * 8 + 4;
+        this.color = ["#ef4444", "#f97316", "#facc15"][Math.floor(Math.random() * 3)];
+        this.alpha = 1;
+    }
+    update() {
+        this.x += this.vx;
+        this.y += this.vy;
+        this.alpha -= 0.04;
+    }
+    draw(ctx) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, this.alpha);
+        ctx.fillStyle = this.color;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    }
+}
+
+
+// --- ENTITY CLASSES ---
+
+class Coin {
+    constructor(x, y) {
+        this.x = x;
+        this.y = y;
+        this.radius = 12;
+        this.pulsePhase = Math.random() * 10;
+        this.collected = false;
+    }
+    update(speed) {
+        this.x -= speed;
+    }
+    draw(ctx) {
+        this.pulsePhase += 0.15;
+        const currentRadius = this.radius + Math.sin(this.pulsePhase) * 1.5;
+        
+        ctx.save();
+        ctx.shadowBlur = 10;
+        // Turn coin green/gold when in Free Play mode to indicate value
+        ctx.shadowColor = state.freePlayActive ? "#10b981" : "#f59e0b";
+        
+        ctx.fillStyle = state.freePlayActive ? "#047857" : "#d97706";
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, currentRadius, 0, Math.PI*2);
+        ctx.fill();
+        
+        ctx.fillStyle = state.freePlayActive ? "#34d399" : "#fbbf24";
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, currentRadius - 3, 0, Math.PI*2);
+        ctx.fill();
+        
+        ctx.fillStyle = "#fff";
+        ctx.font = "bold 9px Arial";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("$", this.x, this.y);
+        ctx.restore();
+    }
+}
+
+class Obstacle {
+    constructor(x, type, levelNum) {
+        this.x = x;
+        this.type = type;
+        this.levelNum = levelNum;
+        
+        if (this.type === "cloud") {
+            this.width = 90;
+            this.height = 55;
+            this.y = 40 + Math.random() * (canvas.height * 0.5);
+            this.pulse = Math.random() * 100;
+        } else if (this.type === "balloon") {
+            this.width = 50;
+            this.height = 70;
+            this.y = 100 + Math.random() * (canvas.height - 250);
+            this.verticalSpeed = (Math.random() - 0.5) * 1.8;
+        } else if (this.type === "spike") {
+            this.width = 38;
+            this.height = 38;
+            this.y = 50 + Math.random() * (canvas.height - 150);
+            this.pulse = Math.random() * 50;
+        } else { // Drone
+            this.width = 45;
+            this.height = 30;
+            this.y = 50 + Math.random() * (canvas.height - 150);
+            this.hoverSpeed = 0.05 + Math.random() * 0.05;
+            this.hoverRange = 30 + Math.random() * 30;
+            this.startY = this.y;
+        }
+    }
+
+    update(speed) {
+        this.x -= speed;
+        if (this.type === "balloon") {
+            this.y += this.verticalSpeed;
+            if (this.y < 40 || this.y > canvas.height - 110) {
+                this.verticalSpeed *= -1;
+            }
+        } else if (this.type === "drone") {
+            this.y = this.startY + Math.sin(framesElapsed * this.hoverSpeed) * this.hoverRange;
+        }
+    }
+
+    draw(ctx) {
+        ctx.save();
+        if (this.type === "cloud") {
+            this.pulse += 0.03;
+            const isLighting = Math.sin(this.pulse) > 0.94;
+            ctx.fillStyle = isLighting ? "#94a3b8" : "#475569";
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, 25, 0, Math.PI * 2);
+            ctx.arc(this.x + 25, this.y - 12, 28, 0, Math.PI * 2);
+            ctx.arc(this.x + 55, this.y, 22, 0, Math.PI * 2);
+            ctx.arc(this.x + 30, this.y + 12, 24, 0, Math.PI * 2);
+            ctx.fill();
+            
+            if (isLighting) {
+                ctx.strokeStyle = "#fbbf24";
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.moveTo(this.x + 25, this.y + 10);
+                ctx.lineTo(this.x + 15, this.y + 45);
+                ctx.lineTo(this.x + 28, this.y + 40);
+                ctx.lineTo(this.x + 18, this.y + 70);
+                ctx.stroke();
+            }
+        } else if (this.type === "balloon") {
+            const midX = this.x + this.width / 2;
+            ctx.fillStyle = "#ef4444";
+            ctx.beginPath();
+            ctx.arc(midX, this.y + 25, 25, 0, Math.PI, true);
+            ctx.lineTo(midX - 10, this.y + 55);
+            ctx.lineTo(midX + 10, this.y + 55);
+            ctx.closePath();
+            ctx.fill();
+            
+            ctx.fillStyle = "#facc15";
+            ctx.beginPath();
+            ctx.ellipse(midX, this.y + 25, 10, 25, 0, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.strokeStyle = "#e2e8f0";
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(midX - 8, this.y + 55);
+            ctx.lineTo(midX - 6, this.y + 64);
+            ctx.moveTo(midX + 8, this.y + 55);
+            ctx.lineTo(midX + 6, this.y + 64);
+            ctx.stroke();
+            
+            ctx.fillStyle = "#b45309";
+            ctx.fillRect(midX - 7, this.y + 64, 14, 10);
+        } else if (this.type === "spike") {
+            const midX = this.x + this.width / 2;
+            const midY = this.y + this.height / 2;
+            this.pulse += 0.1;
+            const redOn = Math.sin(this.pulse) > 0;
+            
+            ctx.strokeStyle = "#475569";
+            ctx.lineWidth = 3;
+            for (let i = 0; i < 8; i++) {
+                const angle = (Math.PI / 4) * i;
+                const sx = midX + Math.cos(angle) * 22;
+                const sy = midY + Math.sin(angle) * 22;
+                ctx.beginPath();
+                ctx.moveTo(midX, midY);
+                ctx.lineTo(sx, sy);
+                ctx.stroke();
+            }
+            
+            ctx.fillStyle = "#1e293b";
+            ctx.beginPath();
+            ctx.arc(midX, midY, 15, 0, Math.PI*2);
+            ctx.fill();
+            
+            ctx.fillStyle = redOn ? "#ef4444" : "#1e1b4b";
+            ctx.beginPath();
+            ctx.arc(midX, midY, 5, 0, Math.PI*2);
+            ctx.fill();
+        } else if (this.type === "drone") {
+            const midX = this.x + this.width/2;
+            const midY = this.y + this.height/2;
+            
+            ctx.fillStyle = "#64748b";
+            ctx.fillRect(this.x, midY - 6, 12, 3);
+            ctx.fillRect(this.x + this.width - 12, midY - 6, 12, 3);
+            
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.4)";
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.ellipse(this.x + 6, midY - 6, 10, 2, 0, 0, Math.PI * 2);
+            ctx.ellipse(this.x + this.width - 6, midY - 6, 10, 2, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            
+            ctx.fillStyle = "#334155";
+            ctx.beginPath();
+            ctx.ellipse(midX, midY, 16, 9, 0, 0, Math.PI*2);
+            ctx.fill();
+            
+            ctx.fillStyle = "#10b981";
+            ctx.beginPath();
+            ctx.arc(midX, midY + 4, 3, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.restore();
+    }
+}
+
+
+// --- DYNAMIC BACKGROUND GENERATION ---
+function initParallaxBackgrounds() {
+    backgroundLayers = [];
+    
+    backgroundLayers.push({
+        scrollSpeed: 0.15,
+        offset: 0,
+        draw: function(ctx, width, height) {
+            ctx.fillStyle = "#1e293b";
+            ctx.beginPath();
+            ctx.moveTo(0 - this.offset, height);
+            ctx.lineTo(200 - this.offset, height - 160);
+            ctx.lineTo(400 - this.offset, height);
+            ctx.lineTo(600 - this.offset, height - 210);
+            ctx.lineTo(850 - this.offset, height);
+            ctx.lineTo(1100 - this.offset, height - 150);
+            ctx.lineTo(width * 2 - this.offset, height);
+            ctx.lineTo(width * 2 - this.offset, height);
+            ctx.fill();
+        }
+    });
+
+    backgroundLayers.push({
+        scrollSpeed: 0.4,
+        offset: 0,
+        draw: function(ctx, width, height) {
+            ctx.fillStyle = "#0f172a";
+            ctx.beginPath();
+            ctx.moveTo(0 - this.offset, height);
+            ctx.lineTo(150 - this.offset, height - 80);
+            ctx.lineTo(350 - this.offset, height - 120);
+            ctx.lineTo(600 - this.offset, height - 70);
+            ctx.lineTo(850 - this.offset, height - 110);
+            ctx.lineTo(1100 - this.offset, height - 60);
+            ctx.lineTo(width * 2 - this.offset, height);
+            ctx.fill();
+        }
+    });
+}
+
+
+// --- START & ENGINE CONTROLS ---
+function initGameEngine(levelNum) {
+    stopGameEngine();
+    
+    // Switch screen layout first so bounding size evaluates properly
+    showScreen("gameplay");
+    resizeCanvas();
+    
+    const selectedBird = BIRDS.find(b => b.id === state.selectedBirdId);
+    const lvlConfig = LEVELS_DATA.find(l => l.num === levelNum);
+    
+    state.activeLevelNum = levelNum;
+    state.coinsCollected = 0;
+    state.freePlayCoins = 0;
+    state.freePlayActive = false; // Reset freeplay state at level beginning
+    state.score = 0;
+    
+    // Calculate total starting lives (Base + Hangar Shield Upgrades)
+    state.lives = selectedBird.lives + (state.upgrades.health * 1);
+    
+    // Setup player properties with speed enhancements integrated
+    player.x = 100;
+    player.y = canvas.height / 2;
+    player.velocityY = 0;
+    player.gravity = selectedBird.gravity;
+    player.flapForce = selectedBird.flapForce;
+    
+    // Base speed incorporates agility upgrades
+    player.speed = selectedBird.speed + (state.upgrades.speed * 1.5);
+    
+    player.visualAngle = 0;
+    player.flapCooldown = 0;
+    player.invulnerableFrames = 0;
+
+    isHoldingLeft = false;
+    isHoldingRight = false;
+    
+    obstacles = [];
+    coins = [];
+    particles = [];
+    framesElapsed = 0;
+    distanceTraveled = 0;
+    
+    initParallaxBackgrounds();
+    updateGameplayHUD();
+    
+    elements.gameplayInstructions.style.opacity = "1";
+    setTimeout(() => {
+        elements.gameplayInstructions.style.opacity = "0";
+    }, 4500);
+    
+    gameLoopActive = true;
+    animationFrameId = requestAnimationFrame(gameLoop);
+}
+
+function stopGameEngine() {
+    gameLoopActive = false;
+    if (animationFrameId) {
+        cancelAnimationFrame(animationFrameId);
+        animationFrameId = null;
+    }
+}
+
+function updateGameplayHUD() {
+    if (state.freePlayActive) {
+        elements.hudCoinsPanel.classList.remove("border-slate-800");
+        elements.hudCoinsPanel.classList.add("border-emerald-500", "shadow-emerald-500/10");
+        elements.hudCoinsLabel.textContent = "FREE PLAY";
+        elements.hudCoins.textContent = state.freePlayCoins.toLocaleString();
+        elements.hudCoinsEmoji.textContent = "🟢";
+    } else {
+        elements.hudCoinsPanel.classList.remove("border-emerald-500", "shadow-emerald-500/10");
+        elements.hudCoinsPanel.classList.add("border-slate-800");
+        elements.hudCoinsLabel.textContent = "TRIBUTE TARGET";
+        elements.hudCoins.textContent = `${state.coinsCollected} / 15`;
+        elements.hudCoinsEmoji.textContent = "🪙";
+    }
+    
+    elements.hudLevelName.textContent = `Sector ${state.activeLevelNum}`;
+    elements.hudScore.textContent = `${Math.floor(distanceTraveled)}m`;
+    
+    elements.hudLivesContainer.innerHTML = "";
+    for (let i = 0; i < state.lives; i++) {
+        elements.hudLivesContainer.innerHTML += `<i class="fa-solid fa-heart text-red-500 animate-pulse drop-shadow"></i>`;
+    }
+}
+
+
+// --- VECTOR RENDERINGS FOR BIRD SPECIES ---
+function drawBirdAgent(ctx) {
+    const selectedBird = BIRDS.find(b => b.id === state.selectedBirdId);
+    const angle = Math.max(-0.4, Math.min(0.6, player.velocityY * 0.1));
+    
+    ctx.save();
+    ctx.translate(player.x, player.y);
+    ctx.rotate(angle);
+    
+    // Flicker if invulnerable following hit
+    if (player.invulnerableFrames > 0 && Math.floor(player.invulnerableFrames / 4) % 2 === 0) {
+        ctx.globalAlpha = 0.3;
+    }
+
+    // Wing flapping status based on animation ticks
+    const wingState = player.flapCooldown > 0 ? -1 : 1; 
+    const wingFlapHeightScale = player.flapCooldown > 0 ? 0.35 : 1.0;
+    
+    // Dynamic Bird rendering
+    if (selectedBird.id === "chicken") {
+        // --- CHICKEN GAG ARTWORK ---
+        // Desperately small wings flapping fast
+        ctx.fillStyle = "#f8fafc"; // White fluffy body
+        ctx.beginPath();
+        ctx.arc(0, 0, 14, 0, Math.PI * 2);
+        ctx.fill();
+        
+        // Red Comb
+        ctx.fillStyle = "#ef4444";
+        ctx.beginPath();
+        ctx.arc(0, -14, 5, 0, Math.PI * 2);
+        ctx.arc(5, -12, 4, 0, Math.PI * 2);
+        ctx.fill();
+        
+        // Little yellow beak
+        ctx.fillStyle = "#f59e0b";
+        ctx.beginPath();
+        ctx.moveTo(11, -4);
+        ctx.lineTo(17, -1);
+        ctx.lineTo(11, 2);
+        ctx.closePath();
+        ctx.fill();
+
+        // Stubby flapping wing - minor-axis radius is kept positive to comply with HTML5 specifications
+        ctx.fillStyle = "#e2e8f0";
+        ctx.beginPath();
+        ctx.ellipse(-3, 1, 9, 6 * wingFlapHeightScale, (Math.PI / 4) * wingState, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Panicked cartoon eye
+        ctx.fillStyle = "#fff";
+        ctx.beginPath();
+        ctx.arc(4, -5, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#000";
+        ctx.beginPath();
+        ctx.arc(5, -5, 2, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Yellow stubby dangling legs
+        ctx.strokeStyle = "#f59e0b";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(-5, 12);
+        ctx.lineTo(-7, 18);
+        ctx.moveTo(3, 12);
+        ctx.lineTo(1, 18);
+        ctx.stroke();
+
+    } else if (selectedBird.id === "crow") {
+        // --- SLEEK CROW ---
+        ctx.fillStyle = "#0f172a"; // Dark Crow body
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 18, 11, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Sleek head
+        ctx.beginPath();
+        ctx.arc(12, -4, 9, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Long sharp yellow beak
+        ctx.fillStyle = "#fbbf24";
+        ctx.beginPath();
+        ctx.moveTo(19, -5);
+        ctx.lineTo(29, -1);
+        ctx.lineTo(19, 2);
+        ctx.closePath();
+        ctx.fill();
+
+        // Sleek wing - minor-axis radius is kept positive to comply with HTML5 specifications
+        ctx.fillStyle = "#1e293b";
+        ctx.beginPath();
+        ctx.ellipse(-4, -1, 14, 8 * wingFlapHeightScale, -Math.PI / 6 * wingState, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Intelligent yellow eye
+        ctx.fillStyle = "#fbbf24";
+        ctx.beginPath();
+        ctx.arc(11, -6, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#000";
+        ctx.beginPath();
+        ctx.arc(11, -6, 1, 0, Math.PI * 2);
+        ctx.fill();
+
+    } else if (selectedBird.id === "falcon") {
+        // --- SPEED FALCON ---
+        ctx.fillStyle = "#475569"; // Aerodynamic steel body
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 20, 10, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Falcon chest white highlight
+        ctx.fillStyle = "#cbd5e1";
+        ctx.beginPath();
+        ctx.ellipse(8, 2, 8, 8, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#475569";
+        ctx.beginPath();
+        ctx.arc(14, -5, 9, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Piercing yellow eye
+        ctx.fillStyle = "#facc15";
+        ctx.beginPath();
+        ctx.arc(13, -7, 2, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Curved sharp raptor beak
+        ctx.fillStyle = "#334155";
+        ctx.beginPath();
+        ctx.moveTo(19, -6);
+        ctx.quadraticCurveTo(27, -4, 23, 2);
+        ctx.lineTo(18, -1);
+        ctx.closePath();
+        ctx.fill();
+
+        // Narrow aerodynamic fast wing - minor-axis radius is kept positive to comply with HTML5 specifications
+        ctx.fillStyle = "#334155";
+        ctx.beginPath();
+        ctx.ellipse(-6, -2, 18, 6 * wingFlapHeightScale, -Math.PI / 8 * wingState, 0, Math.PI * 2);
+        ctx.fill();
+
+    } else if (selectedBird.id === "hawk") {
+        // --- COOPERATIVE HAWK ---
+        ctx.fillStyle = "#78350f"; // Rich golden brown hawk body
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 20, 12, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Striated belly feathers
+        ctx.fillStyle = "#fef3c7";
+        ctx.beginPath();
+        ctx.ellipse(6, 3, 9, 8, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#78350f";
+        ctx.beginPath();
+        ctx.arc(13, -4, 10, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Broad glide wing - minor-axis radius is kept positive to comply with HTML5 specifications
+        ctx.fillStyle = "#451a03";
+        ctx.beginPath();
+        ctx.ellipse(-5, -2, 16, 9 * wingFlapHeightScale, -Math.PI / 5 * wingState, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Golden eye
+        ctx.fillStyle = "#fbbf24";
+        ctx.beginPath();
+        ctx.arc(13, -6, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+
+    } else if (selectedBird.id === "eagle") {
+        // --- MAJESTIC BALD EAGLE ---
+        ctx.fillStyle = "#451a03"; // Eagle brown body
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 22, 13, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Distinctive white head feathers
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(14, -5, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillRect(4, -8, 10, 13); // feather ruff transition
+
+        // Extra thick golden hooked beak
+        ctx.fillStyle = "#fbbf24";
+        ctx.beginPath();
+        ctx.moveTo(21, -8);
+        ctx.quadraticCurveTo(31, -5, 25, 4);
+        ctx.lineTo(19, -1);
+        ctx.closePath();
+        ctx.fill();
+
+        // Heavy majestic wing - minor-axis radius is kept positive to comply with HTML5 specifications
+        ctx.fillStyle = "#1c1917";
+        ctx.beginPath();
+        ctx.ellipse(-6, -3, 20, 10 * wingFlapHeightScale, -Math.PI / 4 * wingState, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Intense piercing yellow eye
+        ctx.fillStyle = "#fbbf24";
+        ctx.beginPath();
+        ctx.arc(12, -7, 2, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    if (state.campaignCompleted) {
+        ctx.save();
+        ctx.translate(8, -17);
+        ctx.fillStyle = "#fbbf24";
+        ctx.strokeStyle = "#d97706";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(-7, 3);
+        ctx.lineTo(-8, -4);
+        ctx.lineTo(-4, -1);
+        ctx.lineTo(0, -6);
+        ctx.lineTo(4, -1);
+        ctx.lineTo(8, -4);
+        ctx.lineTo(7, 3);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        
+        ctx.fillStyle = "#ef4444";
+        ctx.beginPath();
+        ctx.arc(0, -6, 1.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    }
+
+    ctx.restore();
+}
+
+
+// --- CENTRAL GAME LOOP UPDATE AND ANIMATION ---
+function gameLoop() {
+    if (!gameLoopActive) return;
+
+    framesElapsed++;
+    
+    const activeLvl = LEVELS_DATA.find(l => l.num === state.activeLevelNum);
+    let speedModifier = 1.0;
+    
+    // Smooth horizontal adjustments with PC keyboard or touch holdings
+    if (keyboardState["ArrowRight"] || keyboardState["KeyD"] || isHoldingRight) {
+        speedModifier = 1.4;
+        player.x = Math.min(canvas.width * 0.75, player.x + (2.5 + state.upgrades.speed * 0.5));
+    } else if (keyboardState["ArrowLeft"] || keyboardState["KeyA"] || isHoldingLeft) {
+        speedModifier = 0.65;
+        player.x = Math.max(40, player.x - (2.5 + state.upgrades.speed * 0.5));
+    } else {
+        // Automatically glide back safely to standard hover line if no controls held
+        const hoverTarget = 110;
+        if (player.x < hoverTarget) {
+            player.x += 0.8;
+            if (player.x > hoverTarget) player.x = hoverTarget;
+        } else if (player.x > hoverTarget) {
+            player.x -= 0.8;
+            if (player.x < hoverTarget) player.x = hoverTarget;
+        }
+    }
+
+    const scrollSpeed = activeLvl.baseSpeed * speedModifier;
+    
+    // Parallax landscape scrolling
+    backgroundLayers.forEach(layer => {
+        layer.offset = (layer.offset + scrollSpeed * layer.scrollSpeed) % (canvas.width * 2);
+    });
+
+    // Physics
+    player.velocityY += player.gravity;
+    player.y += player.velocityY;
+    
+    // Sector environmental wind
+    if (activeLvl.windStrength > 0) {
+        player.x -= activeLvl.windStrength;
+        if (player.x < 30) player.x = 30;
+    }
+
+    // High altitude limits
+    if (player.y < 15) {
+        player.y = 15;
+        player.velocityY = 0;
+    }
+    
+    // Bottom limits (Ground crash hazard)
+    const maxBoundY = canvas.height - 40;
+    if (player.y > maxBoundY) {
+        player.y = maxBoundY;
+        player.velocityY = 0;
+        
+        if (player.invulnerableFrames <= 0) {
+            triggerPlayerHit();
+        }
+    }
+
+    // Cooldown ticks
+    if (player.flapCooldown > 0) player.flapCooldown--;
+    if (player.invulnerableFrames > 0) player.invulnerableFrames--;
+
+    // Spawning Hazards / Obstacles
+    if (framesElapsed % activeLvl.obstacleFrequency === 0) {
+        const randType = activeLvl.obstacleTypes[Math.floor(Math.random() * activeLvl.obstacleTypes.length)];
+        obstacles.push(new Obstacle(canvas.width + 100, randType, state.activeLevelNum));
+    }
+
+    if (framesElapsed % 160 === 0) { // Spaced out from 90 to 160 frames for cleaner skies
+        const startY = 80 + Math.random() * (canvas.height - 200);
+        for (let i = 0; i < 3; i++) {
+            // Generates spaced out coin waves (75px spacing instead of original 35px)
+            coins.push(new Coin(canvas.width + 100 + (i * 75), startY + Math.sin(i * 0.5) * 20));
+        }
+    }
+
+    // Update and prune Obstacles
+    obstacles.forEach(obs => obs.update(scrollSpeed));
+    obstacles = obstacles.filter(obs => obs.x > -150);
+
+    // Apply Hangar Coin Magnet Sensors (Magnetic wings pulling gold)
+    if (state.upgrades.magnet > 0) {
+        const magnetRadius = state.upgrades.magnet * 65; // Up to 195px pull range
+        coins.forEach(coin => {
+            if (!coin.collected) {
+                const dx = player.x - coin.x;
+                const dy = player.y - coin.y;
+                const dist = Math.sqrt(dx*dx + dy*dy);
+                
+                if (dist < magnetRadius) {
+                    // Accelerate pulling speed as it closes distance
+                    const pullSpeed = ((magnetRadius - dist) / magnetRadius) * 6;
+                    coin.x += (dx / dist) * pullSpeed;
+                    coin.y += (dy / dist) * pullSpeed;
+                }
+            }
+        });
+    }
+
+    // Update and prune Coins
+    coins.forEach(coin => coin.update(scrollSpeed));
+    coins = coins.filter(coin => coin.x > -50 && !coin.collected);
+
+    // Update visual FX particles
+    particles.forEach(p => p.update());
+    particles = particles.filter(p => p.alpha > 0);
+
+    // Progress metrics
+    distanceTraveled += scrollSpeed * 0.1;
+    updateGameplayHUD();
+
+    // Intersection calculations
+    checkCollisions();
+
+    // Tribute Complete check (Tribute Phase 15 coins)
+    if (!state.freePlayActive && state.coinsCollected >= 15) {
+        triggerCutawayPhase();
+        return; // Pause game cycle
+    }
+
+    // Visual canvas frame render
+    drawGameFrame();
+
+    animationFrameId = requestAnimationFrame(gameLoop);
+}
+
+// Collisions processing
+function checkCollisions() {
+    // 1. Coins Collection overlap check
+    coins.forEach(coin => {
+        const dx = player.x - coin.x;
+        const dy = player.y - coin.y;
+        const distance = Math.sqrt(dx*dx + dy*dy);
+        
+        if (distance < (coin.radius + 15)) {
+            coin.collected = true;
+            
+            if (state.freePlayActive) {
+                // Multiplier Upgrades apply bonus coin earnings during Free Play
+                const valMultiplier = 1 + (state.upgrades.multiplier * 1);
+                state.freePlayCoins += valMultiplier;
+            } else {
+                state.coinsCollected++;
+            }
+
+            playSynthSound("coin");
+            
+            for (let i = 0; i < 6; i++) {
+                particles.push(new GoldSparkle(coin.x, coin.y));
+            }
+        }
+    });
+
+    // 2. Damage Hazards overlap check
+    if (player.invulnerableFrames <= 0) {
+        obstacles.forEach(obs => {
+            const buffer = 4;
+            const playerLeft = player.x - player.width / 2 + buffer;
+            const playerRight = player.x + player.width / 2 - buffer;
+            const playerTop = player.y - player.height / 2 + buffer;
+            const playerBottom = player.y + player.height / 2 - buffer;
+
+            const obsLeft = obs.x;
+            const obsRight = obs.x + obs.width;
+            const obsTop = obs.y;
+            const obsBottom = obs.y + obs.height;
+
+            if (playerRight > obsLeft && playerLeft < obsRight &&
+                playerBottom > obsTop && playerTop < obsBottom) {
+                triggerPlayerHit();
+            }
+        });
+    }
+}
+
+// Damage application
+function triggerPlayerHit() {
+    state.lives--;
+    player.invulnerableFrames = 90;
+    
+    playSynthSound("crash");
+    
+    for (let i = 0; i < 12; i++) {
+        particles.push(new CrashParticle(player.x, player.y));
+    }
+
+    if (state.lives <= 0) {
+        if (state.freePlayActive) {
+            triggerFreePlayComplete();
+        } else {
+            triggerGameOver();
+        }
+    }
+}
+
+// Defeat handling (during base campaign tribute check)
+function triggerGameOver() {
+    stopGameEngine();
+    
+    const selectedBird = BIRDS.find(b => b.id === state.selectedBirdId);
+    let message = "Your bird agent succumbed to hazards! Mr. John Apple is unimpressed with this failure.";
+    
+    if (selectedBird.id === "chicken") {
+        message = "As expected, the Chicken collapsed to the earth in a flurry of feathers. Mr. Apple laughs at your attempt!";
+    }
+
+    elements.gameOverDesc.textContent = message;
+    showScreen("over");
+}
+
+function triggerFreePlayComplete() {
+    stopGameEngine();
+    
+    const baseCollected = state.freePlayCoins;
+    const multiVal = 1 + (state.upgrades.multiplier * 1);
+    
+    // Add collected Free Play coins immediately into persistent wallet
+    state.bankedCoins += baseCollected;
+    
+    // Set level unlock progress since they already fulfilled Mr. Apple's initial tribute
+    if (state.activeLevelNum === state.unlockedLevel && state.unlockedLevel < TOTAL_LEVELS) {
+        state.unlockedLevel++;
+    }
+    
+    saveProgress();
+    
+    // Format Free Play Summary Stats
+    elements.fpSummaryRaw.textContent = baseCollected.toLocaleString();
+    elements.fpSummaryMult.textContent = `x${multiVal.toFixed(1)}`;
+    elements.fpSummaryTotal.textContent = baseCollected.toLocaleString();
+    
+    showScreen("freeplay-summary");
+    playSynthSound("victory");
+}
+
+
+// --- FRAME DRAW COMPOSITION ---
+function drawGameFrame() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    
+    const currentLvl = LEVELS_DATA.find(l => l.num === state.activeLevelNum);
+    
+    let skyGradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    if (state.activeLevelNum <= 5) {
+        skyGradient.addColorStop(0, '#38bdf8');
+        skyGradient.addColorStop(1, '#0284c7');
+    } else if (state.activeLevelNum <= 10) {
+        skyGradient.addColorStop(0, '#1e1b4b');
+        skyGradient.addColorStop(0.6, '#311042');
+        skyGradient.addColorStop(1, '#0f172a');
+    } else if (state.activeLevelNum <= 15) {
+        skyGradient.addColorStop(0, '#090514');
+        skyGradient.addColorStop(1, '#1e293b');
+    } else {
+        skyGradient.addColorStop(0, '#2c0404');
+        skyGradient.addColorStop(0.7, '#110404');
+        skyGradient.addColorStop(1, '#090d16');
+    }
+    
+    ctx.fillStyle = skyGradient;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    backgroundLayers.forEach(layer => {
+        layer.draw(ctx, canvas.width, canvas.height);
+    });
+
+    obstacles.forEach(obs => obs.draw(ctx));
+    coins.forEach(coin => coin.draw(ctx));
+    particles.forEach(p => p.draw(ctx));
+    drawBirdAgent(ctx);
+    
+    if (currentLvl.windStrength > 0 && framesElapsed % 120 < 60) {
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.08)";
+        ctx.lineWidth = 1.5;
+        for (let i = 0; i < 3; i++) {
+            const windY = 100 + i * 150;
+            ctx.beginPath();
+            ctx.moveTo(canvas.width, windY);
+            ctx.bezierCurveTo(canvas.width - 200, windY - 20, canvas.width - 400, windY + 20, 0, windY);
+            ctx.stroke();
+        }
+    }
+}
+
+
+// --- MR. JOHN APPLE CUTAWAY PHASE ---
+function triggerCutawayPhase() {
+    stopGameEngine();
+    
+    const selectedBird = BIRDS.find(b => b.id === state.selectedBirdId);
+    elements.cutawayBirdGraphic.textContent = selectedBird.emoji;
+    elements.cutawayBirdLabel.textContent = selectedBird.name;
+    elements.cutawayCoinCounter.textContent = "0";
+    elements.cutawayActions.classList.add("hidden");
+    
+    showScreen("cutaway");
+
+    let appleGreetingText = "";
+    if (selectedBird.id === "chicken") {
+        appleGreetingText = "Wait... is that a CHICKEN? You survived an elite air sector on a farm fowl?! I am thoroughly baffled.";
+    } else {
+        appleGreetingText = `Excellent, my expert ${selectedBird.name}! Drop off those 15 coins so we can expand our apple orchard network!`;
+    }
+
+    elements.appleDialogueText.textContent = appleGreetingText;
+
+    setTimeout(() => {
+        animateCoinDeposits(15);
+    }, 1500);
+}
+
+function animateCoinDeposits(totalCoins) {
+    let currentDeposited = 0;
+    const container = elements.cutawayCoinStreamContainer;
+    container.innerHTML = "";
+
+    const depositInterval = setInterval(() => {
+        if (currentDeposited >= totalCoins) {
+            clearInterval(depositInterval);
+            triggerCutawayResolution();
+            return;
+        }
+
+        const flier = document.createElement("div");
+        flier.className = "absolute text-xl font-bold animate-ping text-yellow-400";
+        flier.style.left = "0px";
+        flier.style.top = "50px";
+        flier.textContent = "🪙";
+        
+        container.appendChild(flier);
+
+        flier.animate([
+            { left: "0px", top: "50px", opacity: 1 },
+            { left: "250px", top: "40px", opacity: 1 },
+            { left: "350px", top: "90px", opacity: 0 }
+        ], {
+            duration: 600,
+            easing: "ease-in"
+        });
+
+        setTimeout(() => {
+            currentDeposited++;
+            elements.cutawayCoinCounter.textContent = currentDeposited;
+            playSynthSound("register");
+            flier.remove();
+        }, 580);
+
+    }, 280);
+}
+
+// Apple gives feedback based on the player completing level and grants choices
+function triggerCutawayResolution() {
+    const selectedBird = BIRDS.find(b => b.id === state.selectedBirdId);
+    let successMessage = "";
+
+    if (selectedBird.id === "chicken") {
+        successMessage = "Tribute accepted! I don't know whether to fry you or buy you a platinum coop. This is magnificent, chicken wizard! Now, what are your orders?";
+    } else {
+        successMessage = "Fabulous work! These funds are immaculate. You are a legendary sky agent. Unlock Sector, or take your bird back up for Endless Free Play coin farming?";
+    }
+
+    elements.appleDialogueText.textContent = successMessage;
+    elements.cutawayActions.classList.remove("hidden");
+    playSynthSound("victory");
+
+    // Secure sector achievements first on progress file
+    if (state.activeLevelNum === state.unlockedLevel && state.unlockedLevel < TOTAL_LEVELS) {
+        state.unlockedLevel++;
+    }
+    
+    if (state.activeLevelNum === TOTAL_LEVELS) {
+        state.campaignCompleted = true;
+    }
+    
+    saveProgress();
+
+    // Choice 1: Launch Endless Free Play Mode right now inside active flight sector
+    elements.btnCutawayFreePlay.onclick = function() {
+        state.freePlayActive = true;
+        state.freePlayCoins = 0;
+        
+        // Hide overlay screen, resume active canvas loop
+        showScreen("gameplay");
+        updateGameplayHUD();
+        
+        gameLoopActive = true;
+        animationFrameId = requestAnimationFrame(gameLoop);
+    };
+
+    // Choice 2: Exit to base headquarters to select other sectors or modify upgrades
+    elements.btnCutawayHQ.onclick = function() {
+        if (state.activeLevelNum === TOTAL_LEVELS && state.campaignCompleted) {
+            triggerCampaignVictory();
+        } else {
+            showScreen("home");
+        }
+    };
+}
+
+function triggerCampaignVictory() {
+    let desc = "Incredible! You have navigated every hazard in all 20 sectors. Mr. John Apple's fruit distribution conglomerate is fully funded! He bestows upon your birds the legendary Crown accessory.";
+    
+    if (state.selectedBirdId === "chicken") {
+        desc = "IMPOSSIBLE! You completed the campaign with a literal flightless chicken! The legend of the Golden Flying Chicken will go down in corporate orchard history! Take the Golden Crown, you absolute madman!";
+    }
+
+    elements.victoryDesc.textContent = desc;
+    showScreen("victory");
+}
+
+
+// --- MAIN ENTRANCE POINT ---
+window.onload = function() {
+    initCanvasResize();
+    loadProgress();
+    showScreen("home");
+};
+</script>
+</body>
+</html>
