@@ -1,0 +1,3431 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Paper Flight: Office Hero (Enhanced Mobile Jukebox Edition)</title>
+    <!-- Tailwind CSS (Direct CDN) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap');
+        
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #0f111a;
+            user-select: none;
+            overflow: hidden;
+            touch-action: none; /* Block default mobile browser panning & double-tap gestures */
+        }
+        
+        .space-mono {
+            font-family: 'Space Mono', monospace;
+        }
+
+        /* High-visibility Target Cursor override when hovering canvas */
+        .canvas-container canvas {
+            cursor: none; /* Hide default cursor to draw custom high-viz one */
+        }
+
+        /* Custom scrollbar for levels and assets list */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 17, 26, 0.4);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(139, 92, 246, 0.5);
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(139, 92, 246, 0.8);
+        }
+    </style>
+</head>
+<body class="h-full w-full text-slate-100 flex flex-col antialiased">
+
+    <!-- Top Navigation / Score Bar -->
+    <header class="bg-slate-900 border-b border-slate-800 px-4 md:px-6 py-3 flex items-center justify-between z-10 shrink-0">
+        <div class="flex items-center space-x-3">
+            <div class="bg-gradient-to-br from-violet-500 to-indigo-600 p-2 rounded-xl text-white shadow-lg shadow-indigo-500/20">
+                <i class="fa-solid fa-paper-plane text-xl animate-pulse"></i>
+            </div>
+            <div class="hidden sm:block">
+                <h1 class="text-base md:text-lg font-extrabold tracking-tight bg-gradient-to-r from-violet-400 via-fuchsia-400 to-indigo-400 bg-clip-text text-transparent">
+                    PAPER FLIGHT <span class="text-xs font-semibold px-2 py-0.5 bg-slate-800 text-slate-300 rounded border border-slate-700 ml-1">Office Hero</span>
+                </h1>
+                <p class="text-[10px] md:text-xs text-slate-400">Avoid the boss, ride the wind, land the bucket</p>
+            </div>
+        </div>
+
+        <!-- Middle Controls: Mode Switcher -->
+        <div class="flex bg-slate-950 p-1 rounded-xl border border-slate-800">
+            <button id="btnPlayMode" class="px-3 md:px-4 py-1.5 rounded-lg text-xs md:text-sm font-semibold transition-all duration-200 flex items-center space-x-1.5 bg-violet-600 text-white shadow-md">
+                <i class="fa-solid fa-play text-[10px]"></i>
+                <span class="hidden xs:inline">Play Campaign</span>
+                <span class="inline xs:hidden">Play</span>
+            </button>
+            <button id="btnEditMode" class="px-3 md:px-4 py-1.5 rounded-lg text-xs md:text-sm font-semibold text-slate-400 hover:text-white transition-all duration-200 flex items-center space-x-1.5">
+                <i class="fa-solid fa-pen-ruler text-[10px]"></i>
+                <span class="hidden xs:inline">Level Sandbox</span>
+                <span class="inline xs:hidden">Sandbox</span>
+            </button>
+        </div>
+
+        <!-- Global Performance & Cosmetics & Music -->
+        <div class="flex items-center space-x-2">
+            <!-- Mobile Toggle Sidebar Panel Button -->
+            <button id="btnToggleSidebar" class="md:hidden bg-slate-800 hover:bg-slate-700 text-slate-200 p-2.5 rounded-lg border border-slate-700 transition" title="Toggle Sidebar Panel">
+                <i class="fa-solid fa-bars text-violet-400 text-sm"></i>
+            </button>
+
+            <!-- Realtime Chiptune Jukebox -->
+            <div class="flex items-center space-x-1 bg-slate-950 px-2 py-1.5 rounded-xl border border-slate-800" title="Procedural Chiptune Jukebox">
+                <button id="btnMuteMusic" class="text-slate-200 hover:text-white transition px-1" title="Toggle Music">
+                    <i id="musicIcon" class="fa-solid fa-music text-emerald-400 text-sm"></i>
+                </button>
+                <select id="songSelect" class="bg-transparent text-xs text-slate-300 font-semibold focus:outline-none cursor-pointer pr-1 border-none focus:ring-0 max-w-[100px] sm:max-w-none">
+                    <option value="emerald" class="bg-slate-900 text-white" selected>Emerald Route</option>
+                    <option value="verdanturf" class="bg-slate-900 text-white">Verdanturf Whisper</option>
+                    <option value="dewford" class="bg-slate-900 text-white">Dewford Wavelet</option>
+                    <option value="fortree" class="bg-slate-900 text-white">Fortree Canopy</option>
+                    <option value="goldenrod" class="bg-slate-900 text-white">Goldenrod Breeze</option>
+                </select>
+            </div>
+
+            <div class="hidden lg:flex items-center bg-slate-950 px-3 py-1.5 rounded-lg border border-slate-800">
+                <span class="text-xs text-slate-400 mr-2 space-mono font-bold text-amber-500">POINTS:</span>
+                <span id="globalScoreText" class="font-extrabold text-amber-400 space-mono">0</span>
+            </div>
+
+            <!-- Customize & Upgrades Store Trigger Button -->
+            <button id="btnOpenStore" class="bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold px-3 py-2 rounded-xl border border-emerald-500/30 transition flex items-center space-x-1.5 shadow-lg shadow-emerald-950/20" title="Upgrade Shop & Customizer">
+                <i class="fa-solid fa-store text-sm"></i>
+                <span class="text-xs tracking-wide hidden sm:inline">Upgrades Shop</span>
+            </button>
+
+            <!-- Background Theme selector -->
+            <button id="btnBgSelect" class="bg-slate-800 hover:bg-slate-700 text-slate-200 p-2.5 rounded-lg border border-slate-700 transition hidden sm:inline-block" title="Change Background Theme">
+                <i class="fa-solid fa-palette text-cyan-400 text-sm"></i>
+            </button>
+            <button id="btnSkinSelect" class="bg-slate-800 hover:bg-slate-700 text-slate-200 p-2.5 rounded-lg border border-slate-700 transition" title="Change Ball Cosmetic">
+                <i class="fa-solid fa-wand-magic-sparkles text-pink-400 text-sm"></i>
+            </button>
+            <button id="btnResetAll" class="text-xs text-rose-400 hover:text-rose-300 transition px-2 hidden lg:inline-block" title="Reset level data">
+                <i class="fa-solid fa-arrow-rotate-left mr-1"></i> Reset
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <div class="flex flex-1 overflow-hidden relative">
+        
+        <!-- Left Sidebar: Level Select & Boss' Desk (Play Mode) -->
+        <aside id="playSidebar" class="absolute md:relative inset-y-0 left-0 w-80 bg-slate-900/95 md:bg-slate-900 border-r border-slate-800 flex flex-col shrink-0 z-20 transition-transform duration-300 transform -translate-x-full md:translate-x-0">
+            <!-- Boss Interaction Pane -->
+            <div class="p-4 border-b border-slate-800 bg-slate-950/40">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-3">
+                        <div class="relative">
+                            <div id="bossAvatar" class="w-12 h-12 rounded-full border-2 border-slate-700 overflow-hidden bg-slate-800 flex items-center justify-center text-2xl">
+                                👔
+                            </div>
+                            <span id="bossIndicator" class="absolute -top-1 -right-1 flex h-3.5 w-3.5">
+                                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                                <span class="relative inline-flex rounded-full h-3.5 w-3.5 bg-emerald-500"></span>
+                            </span>
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-bold text-slate-200">Mr. Henderson</h3>
+                            <p class="text-xs text-slate-500 font-medium">Regional Supervisor</p>
+                        </div>
+                    </div>
+                    <!-- Close button for Mobile Slideout -->
+                    <button class="md:hidden text-slate-400 hover:text-white p-1 text-lg btnCloseMobileSidebar">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+                <!-- Boss Chat Bubble -->
+                <div class="mt-3 bg-slate-900 border border-slate-800 rounded-xl p-3 text-xs text-slate-300 relative">
+                    <div class="absolute -top-1.5 left-5 w-3 h-3 bg-slate-900 border-t border-l border-slate-800 rotate-45"></div>
+                    <p id="bossBubbleText" class="italic">"Stop wasting company paper, or you're working this weekend!"</p>
+                </div>
+            </div>
+
+            <!-- Campaign Levels -->
+            <div class="flex-1 overflow-y-auto p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h4 class="text-xs font-bold text-slate-400 tracking-wider uppercase mb-2">Campaign Levels</h4>
+                    <span class="text-xs bg-amber-500/20 text-amber-300 font-extrabold px-2 py-0.5 rounded lg:hidden" id="mobileScoreBadge">0 pts</span>
+                </div>
+                <div id="campaignList" class="space-y-1 max-h-[220px] md:max-h-[280px] overflow-y-auto pr-1">
+                    <!-- Loaded dynamically in main logic -->
+                </div>
+
+                <div class="border-t border-slate-800 my-4 pt-4"></div>
+
+                <div class="flex items-center justify-between mb-2">
+                    <h4 class="text-xs font-bold text-slate-400 tracking-wider uppercase">Sandbox Creations</h4>
+                    <span class="text-[10px] bg-indigo-500/20 text-indigo-300 px-1.5 py-0.5 rounded">Saved locally</span>
+                </div>
+                <div id="customLevelsList" class="space-y-2 max-h-[160px] md:max-h-[220px] overflow-y-auto pr-1">
+                    <!-- User saved levels loaded here -->
+                </div>
+            </div>
+        </aside>
+
+        <!-- Sandbox Editor Panel (Only visible in Sandbox mode) -->
+        <aside id="editorSidebar" class="absolute md:relative inset-y-0 left-0 w-80 bg-slate-900/95 md:bg-slate-900 border-r border-slate-800 flex flex-col shrink-0 z-20 hidden transition-transform duration-300 transform -translate-x-full md:translate-x-0">
+            <!-- Header tools -->
+            <div class="p-4 border-b border-slate-800 bg-slate-950/50">
+                <div class="flex items-center justify-between mb-2">
+                    <h3 class="text-sm font-bold text-violet-400 flex items-center">
+                        <i class="fa-solid fa-pen-ruler mr-2"></i> Toolbox & Assets
+                    </h3>
+                    <div class="flex items-center space-x-1">
+                        <button id="btnGridSnap" class="text-[10px] bg-slate-800 hover:bg-slate-700 px-2 py-1 rounded text-slate-300 border border-slate-700">
+                            Grid Snap: ON
+                        </button>
+                        <!-- Mobile Close Editor -->
+                        <button class="md:hidden text-slate-400 hover:text-white p-1 text-lg btnCloseMobileSidebar">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                </div>
+                <p class="text-xs text-slate-400">Construct unique physics puzzles. Touch/drag canvas items to move, or scale dimensions with bottom-right handles.</p>
+            </div>
+
+            <!-- Asset Drawer -->
+            <div class="flex-1 overflow-y-auto p-4 space-y-4">
+                <!-- Preset Asset Selectors -->
+                <div class="space-y-2">
+                    <h4 class="text-xs font-bold text-slate-400 tracking-wider uppercase">Add Obstacles</h4>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="addSandboxElement('solid')" class="flex flex-col items-center justify-center p-3 bg-slate-950 hover:bg-slate-800 rounded-lg border border-slate-800 text-slate-300 hover:text-white transition">
+                            <i class="fa-solid fa-cubes text-lg mb-1 text-blue-400"></i>
+                            <span class="text-[10px] font-medium">Solid Desk</span>
+                        </button>
+                        <button onclick="addSandboxElement('spring')" class="flex flex-col items-center justify-center p-3 bg-slate-950 hover:bg-slate-800 rounded-lg border border-slate-800 text-slate-300 hover:text-white transition">
+                            <i class="fa-solid fa-bounce text-lg mb-1 text-emerald-400 animate-bounce"></i>
+                            <span class="text-[10px] font-medium">Springboard</span>
+                        </button>
+                        <button onclick="addSandboxElement('fan')" class="flex flex-col items-center justify-center p-3 bg-slate-950 hover:bg-slate-800 rounded-lg border border-slate-800 text-slate-300 hover:text-white transition">
+                            <i class="fa-solid fa-wind text-lg mb-1 text-cyan-400"></i>
+                            <span class="text-[10px] font-medium">Wind Draft Fan</span>
+                        </button>
+                        <button onclick="addSandboxElement('moving')" class="flex flex-col items-center justify-center p-3 bg-slate-950 hover:bg-slate-800 rounded-lg border border-slate-800 text-slate-300 hover:text-white transition">
+                            <i class="fa-solid fa-arrows-left-right text-lg mb-1 text-violet-400"></i>
+                            <span class="text-[10px] font-medium">Moving Block</span>
+                        </button>
+                        <button onclick="addSandboxElement('pendulum')" class="flex flex-col items-center justify-center p-3 bg-slate-950 hover:bg-slate-800 rounded-lg border border-slate-800 text-slate-300 hover:text-white transition">
+                            <i class="fa-solid fa-compass text-lg mb-1 text-rose-400 animate-pulse"></i>
+                            <span class="text-[10px] font-medium">Pendulum Lamp</span>
+                        </button>
+                        <button onclick="addSandboxElement('portal')" class="flex flex-col items-center justify-center p-3 bg-slate-950 hover:bg-slate-800 rounded-lg border border-slate-800 text-slate-300 hover:text-white transition">
+                            <i class="fa-solid fa-circle-nodes text-lg mb-1 text-orange-400"></i>
+                            <span class="text-[10px] font-medium">Paired Portal</span>
+                        </button>
+                        <button onclick="addSandboxElement('vortex')" class="flex flex-col items-center justify-center p-3 bg-slate-950 hover:bg-slate-800 rounded-lg border border-slate-800 text-slate-300 hover:text-white transition col-span-2">
+                            <i class="fa-solid fa-shuttle-space text-lg mb-1 text-yellow-400"></i>
+                            <span class="text-[10px] font-medium">Gravitational Vortex Zone</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Selected Item Settings Controls (Populated dynamically) -->
+                <div id="selectionPanel" class="bg-slate-950 rounded-xl p-3 border border-slate-800 space-y-3">
+                    <p class="text-xs text-slate-500 italic text-center">No asset selected. Click an object on canvas to configure parameters.</p>
+                </div>
+
+                <!-- Sandbox Controls -->
+                <div class="border-t border-slate-800 pt-3 space-y-2">
+                    <h4 class="text-xs font-bold text-slate-400 tracking-wider uppercase">Stage Settings</h4>
+                    <div>
+                        <label class="block text-[11px] text-slate-400 mb-1">Level Name</label>
+                        <input id="levelNameInput" type="text" class="w-full bg-slate-950 border border-slate-800 rounded px-2 py-1 text-xs text-slate-200" value="My Crazy Pitch">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-slate-400 mb-1">Global Draft Force</label>
+                        <div class="flex items-center space-x-2">
+                            <input id="sliderLevelWind" type="range" min="-10" max="10" step="1" class="w-full accent-violet-500 bg-slate-800 h-1.5 rounded" value="0">
+                            <span id="levelWindVal" class="text-xs text-slate-300 space-mono w-6">0</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer Toolbar of Sandbox -->
+            <div class="p-4 border-t border-slate-800 bg-slate-950/80 space-y-2 shrink-0">
+                <button id="btnSaveLevel" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-2 px-3 rounded-lg text-xs transition flex items-center justify-center space-x-1">
+                    <i class="fa-solid fa-floppy-disk"></i>
+                    <span>Save to Browser Library</span>
+                </button>
+                <div class="grid grid-cols-2 gap-2">
+                    <button id="btnExportLevel" class="bg-slate-800 hover:bg-slate-700 text-slate-300 py-1.5 px-2 rounded-lg text-xs transition flex items-center justify-center space-x-1" title="Copy text share code">
+                        <i class="fa-solid fa-share-nodes"></i>
+                        <span>Export</span>
+                    </button>
+                    <button id="btnImportLevel" class="bg-slate-800 hover:bg-slate-700 text-slate-300 py-1.5 px-2 rounded-lg text-xs transition flex items-center justify-center space-x-1">
+                        <i class="fa-solid fa-file-import"></i>
+                        <span>Import</span>
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Workspace Canvas Area -->
+        <main class="flex-1 flex flex-col bg-slate-950 relative overflow-hidden">
+            <!-- HUD Banner with active level information -->
+            <div class="absolute top-4 left-4 right-4 z-10 pointer-events-none flex items-center justify-between">
+                <!-- Level metadata -->
+                <div class="bg-slate-900/95 backdrop-blur-md px-4 py-2 rounded-xl border border-slate-800 flex items-center space-x-3 shadow-2xl pointer-events-auto">
+                    <div>
+                        <span id="hudLevelBadge" class="text-[10px] bg-violet-500/20 text-violet-300 px-2 py-0.5 rounded-full font-bold uppercase tracking-wider space-mono">CAMPAIGN LEVEL 1</span>
+                        <h2 id="hudLevelTitle" class="text-xs sm:text-sm font-bold text-white mt-1 max-w-[120px] sm:max-w-none truncate">First Draft Drafts</h2>
+                    </div>
+                    <div id="windGauge" class="pl-3 border-l border-slate-800 flex items-center space-x-2">
+                        <i class="fa-solid fa-wind text-xs text-cyan-400"></i>
+                        <span id="hudLevelWind" class="text-[10px] sm:text-xs font-semibold text-cyan-300 space-mono">WIND: 0 m/s</span>
+                    </div>
+                </div>
+
+                <!-- Throw Attempts Tracking / Tester mode indicators -->
+                <div class="flex items-center space-x-2 pointer-events-auto">
+                    <!-- Attempt Counter -->
+                    <div id="hudAttempts" class="bg-slate-900/95 backdrop-blur-md px-4 py-2.5 rounded-xl border border-slate-800 text-xs font-bold text-slate-300 shadow-2xl flex items-center space-x-2">
+                        <span>ATTEMPTS:</span>
+                        <span id="attemptsCounter" class="text-violet-400 font-extrabold space-mono text-sm">0</span>
+                    </div>
+
+                    <!-- Sandbox test status indicator -->
+                    <div id="sandboxStatusIndicator" class="bg-amber-500/20 border border-amber-500/30 text-amber-300 px-3 py-2.5 rounded-xl text-xs font-bold shadow-2xl items-center space-x-2 hidden">
+                        <span class="relative flex h-2 w-2">
+                            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
+                            <span class="relative inline-flex rounded-full h-2 w-2 bg-amber-500"></span>
+                        </span>
+                        <span>TESTING MODE</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- The game layout grid container -->
+            <!-- Base coordinate plane for responsive viewport scaling is 1000 x 600 -->
+            <div class="flex-1 w-full relative canvas-container" id="canvasFrame">
+                <canvas id="gameCanvas" class="absolute inset-0 w-full h-full block bg-[#181a26] transition-colors duration-300"></canvas>
+            </div>
+
+            <!-- Hotkeys & Help Footer Indicator -->
+            <div class="bg-slate-900 border-t border-slate-800 py-1.5 px-4 flex items-center justify-between text-[11px] text-slate-400 shrink-0">
+                <div class="flex items-center space-x-4 overflow-x-auto whitespace-nowrap scrollbar-none py-0.5">
+                    <span class="hidden sm:inline"><kbd class="px-1.5 py-0.5 bg-slate-950 rounded text-slate-300 border border-slate-800">R</kbd> Reset</span>
+                    <span><kbd class="px-1.5 py-0.5 bg-slate-950 rounded text-slate-300 border border-slate-800">Swipe/Drag</kbd> Aim</span>
+                    <span><kbd class="px-1.5 py-0.5 bg-slate-950 rounded text-slate-300 border border-slate-800">Release</kbd> Throw</span>
+                    <span class="bg-emerald-500/10 text-emerald-400 px-1.5 py-0.5 rounded text-[10px] font-bold"><i class="fa-solid fa-circle-check mr-1"></i>Auto-Respawn Active</span>
+                </div>
+                <div id="performanceFPS" class="space-mono text-slate-500 text-[10px] sm:text-xs">
+                    60Hz Viewport Render
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Upgrades & Basket Customizer Modal -->
+    <div id="modalStore" class="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-40 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 max-w-lg w-full rounded-2xl border border-slate-800 p-6 shadow-2xl space-y-6">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-4">
+                <div class="flex items-center space-x-2.5">
+                    <div class="bg-emerald-500/20 p-2 rounded-xl text-emerald-400">
+                        <i class="fa-solid fa-store text-lg"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-bold text-white">Upgrades & Customization</h3>
+                        <p class="text-xs text-slate-400">Unlock special gears and change targets with points!</p>
+                    </div>
+                </div>
+                <button id="btnCloseStore" class="text-slate-400 hover:text-white transition p-1">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <div class="space-y-4 max-h-[60vh] overflow-y-auto pr-2">
+                <!-- 1. Basket Cosmetics Customization Section -->
+                <div class="space-y-2.5">
+                    <h4 class="text-xs font-extrabold text-violet-400 uppercase tracking-wider flex items-center">
+                        <i class="fa-solid fa-dumpster mr-1.5"></i> 1. Choose Target Style
+                    </h4>
+                    <div class="grid grid-cols-3 gap-2">
+                        <!-- Standard Office Bin -->
+                        <button id="btnBinClassic" class="p-3 bg-slate-950 rounded-xl border border-slate-800 text-center hover:bg-slate-900 transition flex flex-col items-center space-y-1">
+                            <span class="text-2xl">🗑️</span>
+                            <span class="text-[11px] font-bold text-slate-200">Mesh Bin</span>
+                            <span class="text-[9px] text-emerald-400 uppercase font-bold">Default</span>
+                        </button>
+                        <!-- Basketball Hoop -->
+                        <button id="btnBinBasketball" class="p-3 bg-slate-950 rounded-xl border border-slate-800 text-center hover:bg-slate-900 transition flex flex-col items-center space-y-1">
+                            <span class="text-2xl">🏀</span>
+                            <span class="text-[11px] font-bold text-slate-200">BBall Hoop</span>
+                            <span class="text-[9px] text-amber-400 font-bold">Unlocks at lvl 2</span>
+                        </button>
+                        <!-- Toilet bowl -->
+                        <button id="btnBinToilet" class="p-3 bg-slate-950 rounded-xl border border-slate-800 text-center hover:bg-slate-900 transition flex flex-col items-center space-y-1">
+                            <span class="text-2xl">🚽</span>
+                            <span class="text-[11px] font-bold text-slate-200">Royal Toilet</span>
+                            <span class="text-[9px] text-amber-400 font-bold">Unlocks at lvl 3</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 2. Throw Speed / Velocity Multiplier Panel -->
+                <div class="space-y-2 bg-slate-950 p-4 rounded-xl border border-slate-800/80">
+                    <div class="flex justify-between items-center">
+                        <h4 class="text-xs font-extrabold text-cyan-400 uppercase tracking-wider flex items-center">
+                            <i class="fa-solid fa-gauge-high mr-1.5"></i> 2. Ball Launch Speed multiplier
+                        </h4>
+                        <span id="speedMultiplierVal" class="text-xs font-bold text-cyan-300 space-mono bg-cyan-950/40 px-2 py-0.5 rounded border border-cyan-800/30">1.00x</span>
+                    </div>
+                    <p class="text-[10px] text-slate-400">Increase to hurl the ball like a projectile, or decrease for precise low-speed tossing arcs.</p>
+                    <div class="flex items-center space-x-3 pt-1">
+                        <i class="fa-solid fa-turtle text-xs text-slate-500"></i>
+                        <input id="sliderSpeedMultiplier" type="range" min="0.5" max="2.0" step="0.05" value="1.0" class="w-full accent-cyan-500 bg-slate-800 h-1.5 rounded">
+                        <i class="fa-solid fa-rabbit text-xs text-slate-500"></i>
+                    </div>
+                </div>
+
+                <!-- 3. Points Upgrade Store Items -->
+                <div class="space-y-2.5">
+                    <h4 class="text-xs font-extrabold text-emerald-400 uppercase tracking-wider flex items-center justify-between">
+                        <span><i class="fa-solid fa-circle-arrow-up mr-1.5"></i> 3. Point Upgrades Store</span>
+                        <span class="text-[10px] text-slate-500 font-normal normal-case">Earn points from beating levels</span>
+                    </h4>
+
+                    <div class="space-y-2">
+                        <!-- Upgrade 1: Super Springs -->
+                        <div id="shopItemSprings" class="bg-slate-950 p-3 rounded-xl border border-slate-800 flex justify-between items-center hover:border-slate-700 transition">
+                            <div class="flex items-start space-x-2.5">
+                                <div class="bg-emerald-500/10 p-2 rounded-lg text-emerald-400 mt-0.5">
+                                    <i class="fa-solid fa-bounce"></i>
+                                </div>
+                                <div class="pr-2">
+                                    <h5 class="text-xs font-bold text-white">Super Springs (Lv 4+)</h5>
+                                    <p class="text-[10px] text-slate-400">Gives springboards +35% bouncy launch propulsion.</p>
+                                </div>
+                            </div>
+                            <button onclick="purchaseUpgrade('superSprings', 1500)" id="btnBuySprings" class="text-[11px] font-bold bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 rounded-lg text-white transition space-mono shrink-0">
+                                1,500 pts
+                            </button>
+                        </div>
+
+                        <!-- Upgrade 2: Heavy Windproof Paper -->
+                        <div id="shopItemWind" class="bg-slate-950 p-3 rounded-xl border border-slate-800 flex justify-between items-center hover:border-slate-700 transition">
+                            <div class="flex items-start space-x-2.5">
+                                <div class="bg-cyan-500/10 p-2 rounded-lg text-cyan-400 mt-0.5">
+                                    <i class="fa-solid fa-ban"></i>
+                                </div>
+                                <div class="pr-2">
+                                    <h5 class="text-xs font-bold text-white">Heavy Laminated Paper</h5>
+                                    <p class="text-[10px] text-slate-400">Cuts all office winds and fan air draft impacts by 50%!</p>
+                                </div>
+                            </div>
+                            <button onclick="purchaseUpgrade('heavyPaper', 2000)" id="btnBuyWind" class="text-[11px] font-bold bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 rounded-lg text-white transition space-mono shrink-0">
+                                2,000 pts
+                            </button>
+                        </div>
+
+                        <!-- Upgrade 3: Long Aiming sightlines -->
+                        <div id="shopItemAim" class="bg-slate-950 p-3 rounded-xl border border-slate-800 flex justify-between items-center hover:border-slate-700 transition">
+                            <div class="flex items-start space-x-2.5">
+                                <div class="bg-violet-500/10 p-2 rounded-lg text-violet-400 mt-0.5">
+                                    <i class="fa-solid fa-bullseye"></i>
+                                </div>
+                                <div class="pr-2">
+                                    <h5 class="text-xs font-bold text-white">Advanced Trajectory Line</h5>
+                                    <p class="text-[10px] text-slate-400">Extends prediction target line by 60% further down field.</p>
+                                </div>
+                            </div>
+                            <button onclick="purchaseUpgrade('longAim', 1200)" id="btnBuyAim" class="text-[11px] font-bold bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 rounded-lg text-white transition space-mono shrink-0">
+                                1,200 pts
+                            </button>
+                        </div>
+
+                        <!-- Upgrade 4: Large Baskets -->
+                        <div id="shopItemBasket" class="bg-slate-950 p-3 rounded-xl border border-slate-800 flex justify-between items-center hover:border-slate-700 transition">
+                            <div class="flex items-start space-x-2.5">
+                                <div class="bg-amber-500/10 p-2 rounded-lg text-amber-400 mt-0.5">
+                                    <i class="fa-solid fa-expand"></i>
+                                </div>
+                                <div class="pr-2">
+                                    <h5 class="text-xs font-bold text-white">Super Sized Goal targets</h5>
+                                    <p class="text-[10px] text-slate-400">Increases the width of the target baskets by 25% wider!</p>
+                                </div>
+                            </div>
+                            <button onclick="purchaseUpgrade('bigBasket', 2500)" id="btnBuyBasket" class="text-[11px] font-bold bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 rounded-lg text-white transition space-mono shrink-0">
+                                2,500 pts
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Background Theme Selection Modal -->
+    <div id="modalBg" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-40 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 max-w-md w-full rounded-2xl border border-slate-800 p-6 shadow-2xl space-y-6">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-bold text-white flex items-center">
+                    <i class="fa-solid fa-palette mr-2 text-violet-400"></i> Change Canvas Background
+                </h3>
+                <button id="btnCloseBg" class="text-slate-400 hover:text-white transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="grid grid-cols-1 gap-3" id="bgContainer">
+                <!-- Populated programmatically with bg themes -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Level Complete Celebration Modal -->
+    <div id="modalVictory" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-40 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 max-w-md w-full rounded-2xl border border-slate-800 p-6 text-center shadow-2xl space-y-6">
+            <div class="w-16 h-16 bg-emerald-600/20 border border-emerald-500/30 text-emerald-400 rounded-full flex items-center justify-center mx-auto text-3xl">
+                🏆
+            </div>
+            <div class="space-y-2">
+                <span class="text-xs text-emerald-400 tracking-widest uppercase space-mono">BULLSEYE LANDING!</span>
+                <h3 id="victoryTitle" class="text-2xl font-black text-white">Perfect Toss!</h3>
+                <p id="victoryFeedback" class="text-sm text-slate-400">Henderson is impressed. You spent only 3 sheets of paper!</p>
+            </div>
+            <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 text-left space-y-2">
+                <div class="flex justify-between text-xs text-slate-400">
+                    <span>Level Shots Par:</span>
+                    <span id="victoryPar" class="font-bold text-slate-200">2</span>
+                </div>
+                <div class="flex justify-between text-xs text-slate-400">
+                    <span>Your Actual Shots:</span>
+                    <span id="victoryShots" class="font-bold text-violet-400 space-mono">3</span>
+                </div>
+                <div class="flex justify-between text-xs text-slate-400 border-t border-slate-800 pt-2 mt-2">
+                    <span class="font-bold text-slate-300">Level Score Earned:</span>
+                    <span id="victoryScore" class="font-bold text-emerald-400 space-mono text-sm">+1,200</span>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <button id="btnRetryLevel" class="bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold py-2.5 px-4 rounded-xl transition">
+                    Retry Toss
+                </button>
+                <button id="btnNextLevel" class="bg-violet-600 hover:bg-violet-500 text-white font-bold py-2.5 px-4 rounded-xl shadow-lg shadow-violet-500/20 transition">
+                    Next Level
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cosmetics / Paper Ball Skin Selection Overlay -->
+    <div id="modalSkin" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-40 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 max-w-md w-full rounded-2xl border border-slate-800 p-6 shadow-2xl space-y-6">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-bold text-white flex items-center">
+                    <i class="fa-solid fa-wand-magic-sparkles mr-2 text-violet-400"></i> Change Paper Cosmetic
+                </h3>
+                <button id="btnCloseSkin" class="text-slate-400 hover:text-white transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="grid grid-cols-2 gap-3" id="skinsContainer">
+                <!-- Populated programmatically with skin definitions -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Pure Custom Prompt and Confirmation Dialogue Overlay -->
+    <div id="modalDialog" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 max-w-sm w-full rounded-2xl border border-slate-800 p-6 text-center shadow-2xl space-y-4">
+            <div class="w-12 h-12 bg-amber-500/10 border border-amber-500/20 text-amber-400 rounded-full flex items-center justify-center mx-auto text-xl">
+                <i class="fa-solid fa-circle-exclamation"></i>
+            </div>
+            <div>
+                <h4 id="dialogTitle" class="text-base font-bold text-white">Notice</h4>
+                <p id="dialogMessage" class="text-xs text-slate-400 mt-1"></p>
+            </div>
+            <div class="flex justify-center space-x-3 pt-2" id="dialogButtons">
+                <!-- Populated dynamically via controller code -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Landscape mode layout rotate suggestion overlay -->
+    <div id="landscapeWarning" class="fixed inset-0 bg-slate-950/95 backdrop-blur-md z-50 hidden flex flex-col items-center justify-center p-6 text-center">
+        <div class="bg-indigo-600/10 border border-indigo-500/20 p-6 rounded-2xl max-w-sm space-y-4 shadow-2xl">
+            <div class="text-4xl animate-bounce">📱🔄</div>
+            <h3 class="text-lg font-bold text-white">Rotate Your Device</h3>
+            <p class="text-xs text-slate-400">Paper Flight is optimized for horizontal view gameplay. Please flip your phone sideways for the best target workspace zoom.</p>
+            <button onclick="dismissLandscapeWarning()" class="w-full bg-violet-600 hover:bg-violet-500 text-white font-bold py-2.5 px-4 rounded-xl text-xs transition">
+                Play in Portrait Anyway
+            </button>
+        </div>
+    </div>
+
+    <!-- Sound Init Overlay (Required to start audio environment seamlessly) -->
+    <div id="modalStart" class="fixed inset-0 bg-slate-950/95 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-900 max-w-md w-full rounded-2xl border border-slate-800 p-6 text-center shadow-2xl space-y-6">
+            <div class="w-16 h-16 bg-violet-600/10 border border-violet-500/20 text-violet-400 rounded-full flex items-center justify-center mx-auto text-3xl">
+                📥
+            </div>
+            <div class="space-y-2">
+                <h3 class="text-xl font-bold text-white">Office Flight Deck</h3>
+                <p class="text-sm text-slate-400">Activate chiptune background soundtracks, launch sound effects, and auto-bouncing wind drafts.</p>
+            </div>
+            <button id="btnStartAudio" class="w-full bg-violet-600 hover:bg-violet-500 text-white font-bold py-3 px-4 rounded-xl shadow-lg shadow-violet-500/20 transition-all">
+                Let's Toss Some Paper!
+            </button>
+        </div>
+    </div>
+
+    <!-- Script Block containing absolute safe logic implementation -->
+    <script>
+        // Sound synthesis framework (Procedural web-audio API)
+        const sfx = {
+            ctx: null,
+            rateLimitTimer: 0,
+            soundCount: 0,
+
+            init() {
+                if (this.ctx) return;
+                // Standard Audio Context initialization
+                this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                music.init(this.ctx);
+            },
+
+            play(type) {
+                this.init();
+                if (!this.ctx) return;
+                
+                const now = this.ctx.currentTime;
+                if (now - this.rateLimitTimer < 0.08 && this.soundCount > 3) {
+                    return; // Throttle sound synthesis rate
+                }
+                
+                this.soundCount++;
+                setTimeout(() => this.soundCount = Math.max(0, this.soundCount - 1), 500);
+                this.rateLimitTimer = now;
+
+                try {
+                    switch (type) {
+                        case 'swoosh':
+                            this.synthesizeSwoosh();
+                            break;
+                        case 'bounce':
+                            this.synthesizeBounce();
+                            break;
+                        case 'bounce_heavy':
+                            this.synthesizeHeavyBounce();
+                            break;
+                        case 'fan':
+                            this.synthesizeFanWur();
+                            break;
+                        case 'win':
+                            this.synthesizeWinFanfare();
+                            break;
+                        case 'fail':
+                            this.synthesizeFailBoing();
+                            break;
+                        case 'portal':
+                            this.synthesizePortalWarp();
+                            break;
+                    }
+                } catch(e) {
+                    // Suppress audio failure quietly without crashing the event loop
+                }
+            },
+
+            synthesizeSwoosh() {
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(150, this.ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(800, this.ctx.currentTime + 0.15);
+                
+                gain.gain.setValueAtTime(0.12, this.ctx.currentTime);
+                gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.15);
+                
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.15);
+            },
+
+            synthesizeBounce() {
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(320, this.ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(150, this.ctx.currentTime + 0.1);
+                
+                gain.gain.setValueAtTime(0.15, this.ctx.currentTime);
+                gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.1);
+                
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.1);
+            },
+
+            synthesizeHeavyBounce() {
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(120, this.ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(30, this.ctx.currentTime + 0.2);
+                
+                gain.gain.setValueAtTime(0.3, this.ctx.currentTime);
+                gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.2);
+                
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.2);
+            },
+
+            synthesizeFanWur() {
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(80, this.ctx.currentTime);
+                osc.frequency.linearRampToValueAtTime(180, this.ctx.currentTime + 0.2);
+                
+                gain.gain.setValueAtTime(0.02, this.ctx.currentTime);
+                gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.2);
+                
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.2);
+            },
+
+            synthesizeWinFanfare() {
+                const notes = [261.63, 329.63, 392.00, 523.25]; // C E G C
+                notes.forEach((freq, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, this.ctx.currentTime + (idx * 0.1));
+                    
+                    gain.gain.setValueAtTime(0.08, this.ctx.currentTime + (idx * 0.1));
+                    gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + (idx * 0.1) + 0.25);
+                    
+                    osc.start(this.ctx.currentTime + (idx * 0.1));
+                    osc.stop(this.ctx.currentTime + (idx * 0.1) + 0.25);
+                });
+            },
+
+            synthesizeFailBoing() {
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(200, this.ctx.currentTime);
+                osc.frequency.linearRampToValueAtTime(80, this.ctx.currentTime + 0.3);
+                
+                gain.gain.setValueAtTime(0.1, this.ctx.currentTime);
+                gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.35);
+                
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.35);
+            },
+
+            synthesizePortalWarp() {
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(600, this.ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(1200, this.ctx.currentTime + 0.15);
+                
+                gain.gain.setValueAtTime(0.12, this.ctx.currentTime);
+                gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.15);
+                
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.15);
+            }
+        };
+
+        // Cozy, low-volume real-time chiptune background trackers synthesizing calming route melodies
+        const music = {
+            ctx: null,
+            timerId: null,
+            isPlaying: false,
+            isMuted: false,
+            masterGain: null,
+            currentTrack: 'emerald',
+            currentStep: 0,
+            nextNoteTime: 0.0,
+            lookahead: 25.0, 
+            scheduleAheadTime: 0.1, 
+
+            // Procedural track definition database with polished compositions
+            tracks: {
+                emerald: {
+                    bpm: 88,
+                    chords: [
+                        { bass: 65.41, treble: [261.63, 329.63, 392.00, 493.88] }, // Cmaj7
+                        { bass: 73.42, treble: [293.66, 369.99, 440.00, 523.25] }, // D7
+                        { bass: 61.74, treble: [293.66, 369.99, 440.00, 493.88] }, // Bm7
+                        { bass: 82.41, treble: [311.13, 329.63, 392.00, 440.00] }  // Em7
+                    ],
+                    melody: [
+                        392.00, 0, 440.00, 493.88, 587.33, 0, 493.88, 0,
+                        440.00, 0, 392.00, 440.00, 493.88, 0, 392.00, 0,
+                        493.88, 0, 587.33, 659.25, 783.99, 0, 739.99, 587.33,
+                        659.25, 0, 587.33, 493.88, 392.00, 440.00, 392.00, 0
+                    ]
+                },
+                verdanturf: {
+                    bpm: 78,
+                    chords: [
+                        { bass: 87.31, treble: [174.61, 261.63, 329.63, 349.23] }, // Fmaj7
+                        { bass: 98.00, treble: [196.00, 246.94, 293.66, 392.00] }, // G6
+                        { bass: 82.41, treble: [164.81, 196.00, 246.94, 329.63] }, // Em7
+                        { bass: 110.00, treble: [220.00, 261.63, 329.63, 440.00] } // Am7
+                    ],
+                    melody: [
+                        329.63, 349.23, 392.00, 0, 523.25, 493.88, 440.00, 0,
+                        392.00, 0, 349.23, 329.63, 293.66, 0, 329.63, 0,
+                        349.23, 392.00, 440.00, 0, 587.33, 523.25, 493.88, 0,
+                        440.00, 392.00, 349.23, 329.63, 392.00, 0, 0, 0
+                    ]
+                },
+                dewford: {
+                    bpm: 96,
+                    chords: [
+                        { bass: 65.41, treble: [261.63, 293.66, 329.63, 392.00] }, // Cmaj9
+                        { bass: 58.27, treble: [233.08, 261.63, 293.66, 349.23] }, // Bb6/9
+                        { bass: 65.41, treble: [261.63, 293.66, 329.63, 392.00] }, // Cmaj9
+                        { bass: 58.27, treble: [233.08, 261.63, 293.66, 349.23] }  // Bb6/9
+                    ],
+                    melody: [
+                        392.00, 349.23, 293.66, 329.63, 392.00, 0, 523.25, 0,
+                        466.16, 392.00, 349.23, 293.66, 349.23, 0, 0, 0,
+                        392.00, 349.23, 293.66, 329.63, 392.00, 523.25, 587.33, 0,
+                        466.16, 392.00, 349.23, 293.66, 349.23, 0, 0, 0
+                    ]
+                },
+                fortree: {
+                    bpm: 84,
+                    chords: [
+                        { bass: 55.00, treble: [220.00, 261.63, 329.63, 440.00] }, // Am
+                        { bass: 73.42, treble: [220.00, 293.66, 369.99, 440.00] }, // D
+                        { bass: 49.00, treble: [196.00, 246.94, 293.66, 392.00] }, // G
+                        { bass: 65.41, treble: [196.00, 261.63, 329.63, 392.00] }  // C
+                    ],
+                    melody: [
+                        440.00, 493.88, 523.25, 0, 587.33, 0, 440.00, 0,
+                        392.00, 440.00, 493.88, 0, 523.25, 0, 392.00, 0,
+                        349.23, 392.00, 440.00, 0, 493.88, 0, 329.63, 0,
+                        293.66, 329.63, 392.00, 0, 440.00, 0, 0, 0
+                    ]
+                },
+                goldenrod: {
+                    bpm: 96,
+                    chords: [
+                        { bass: 58.27, treble: [116.54, 233.08, 293.66, 349.23] }, // Bbmaj7
+                        { bass: 77.78, treble: [155.56, 233.08, 311.13, 392.00] }, // Ebmaj7
+                        { bass: 87.31, treble: [174.61, 261.63, 349.23, 440.00] }, // F7
+                        { bass: 58.27, treble: [116.54, 233.08, 293.66, 349.23] }  // Bbmaj7
+                    ],
+                    melody: [
+                        466.16, 0, 466.16, 523.25, 587.33, 0, 587.33, 0,
+                        523.25, 0, 466.16, 523.25, 587.33, 0, 698.46, 0,
+                        587.33, 0, 587.33, 523.25, 466.16, 0, 466.16, 0,
+                        392.00, 0, 466.16, 523.25, 466.16, 0, 0, 0
+                    ]
+                }
+            },
+
+            init(audioCtx) {
+                if (this.ctx) return;
+                this.ctx = audioCtx;
+                this.masterGain = this.ctx.createGain();
+                this.masterGain.gain.setValueAtTime(this.isMuted ? 0 : 0.08, this.ctx.currentTime); // Soft background balance
+                this.masterGain.connect(this.ctx.destination);
+                this.start();
+            },
+
+            start() {
+                if (this.isPlaying) return;
+                this.isPlaying = true;
+                this.currentStep = 0;
+                this.nextNoteTime = this.ctx.currentTime;
+                this.scheduler();
+            },
+
+            changeTrack(trackId) {
+                if (this.tracks[trackId]) {
+                    this.currentTrack = trackId;
+                    this.currentStep = 0;
+                    if (this.ctx) {
+                        this.nextNoteTime = this.ctx.currentTime;
+                    }
+                }
+            },
+
+            toggleMute() {
+                this.isMuted = !this.isMuted;
+                const volumeIcon = document.getElementById("musicIcon");
+                if (this.isMuted) {
+                    if (this.masterGain) this.masterGain.gain.setValueAtTime(0, this.ctx.currentTime);
+                    volumeIcon.className = "fa-solid fa-volume-xmark text-slate-500 text-sm";
+                } else {
+                    if (this.masterGain) this.masterGain.gain.setValueAtTime(0.08, this.ctx.currentTime);
+                    volumeIcon.className = "fa-solid fa-music text-emerald-400 text-sm animate-bounce";
+                }
+            },
+
+            scheduler() {
+                while (this.nextNoteTime < this.ctx.currentTime + this.scheduleAheadTime) {
+                    this.scheduleNextStep(this.currentStep, this.nextNoteTime);
+                    this.advanceStep();
+                }
+                this.timerId = setTimeout(() => this.scheduler(), this.lookahead);
+            },
+
+            advanceStep() {
+                const track = this.tracks[this.currentTrack];
+                const secondsPerBeat = 60.0 / track.bpm;
+                const secondsPerStep = secondsPerBeat / 4; // 16th notes
+                this.nextNoteTime += secondsPerStep;
+                this.currentStep = (this.currentStep + 1) % 32; 
+            },
+
+            scheduleNextStep(step, time) {
+                const track = this.tracks[this.currentTrack];
+                const chordIdx = Math.floor(step / 8) % 4;
+                const chord = track.chords[chordIdx];
+
+                // Soft round bass notes
+                if (step % 4 === 0) {
+                    this.playBassTone(chord.bass, time);
+                }
+
+                // Retro backing arpeggios
+                if (step % 2 === 0) {
+                    const noteIdx = (step / 2) % chord.treble.length;
+                    const freq = chord.treble[noteIdx];
+                    this.playArpTone(freq, time);
+                }
+
+                // Warm melody synthesizers
+                const melodyFreq = track.melody[step];
+                if (melodyFreq > 0) {
+                    this.playMelodyTone(melodyFreq, time);
+                }
+            },
+
+            playBassTone(freq, time) {
+                if (!this.masterGain) return;
+                const osc = this.ctx.createOscillator();
+                const oscGain = this.ctx.createGain();
+                
+                osc.connect(oscGain);
+                oscGain.connect(this.masterGain);
+
+                osc.type = 'triangle'; 
+                osc.frequency.setValueAtTime(freq, time);
+
+                oscGain.gain.setValueAtTime(0, time);
+                oscGain.gain.linearRampToValueAtTime(0.18, time + 0.05);
+                oscGain.gain.exponentialRampToValueAtTime(0.001, time + 0.65);
+
+                osc.start(time);
+                osc.stop(time + 0.7);
+            },
+
+            playArpTone(freq, time) {
+                if (!this.masterGain) return;
+                const osc = this.ctx.createOscillator();
+                const oscGain = this.ctx.createGain();
+                
+                osc.connect(oscGain);
+                oscGain.connect(this.masterGain);
+
+                osc.type = 'triangle'; 
+                osc.frequency.setValueAtTime(freq, time);
+
+                oscGain.gain.setValueAtTime(0, time);
+                oscGain.gain.linearRampToValueAtTime(0.06, time + 0.02);
+                oscGain.gain.exponentialRampToValueAtTime(0.001, time + 0.22);
+
+                osc.start(time);
+                osc.stop(time + 0.25);
+            },
+
+            playMelodyTone(freq, time) {
+                if (!this.masterGain) return;
+                const osc = this.ctx.createOscillator();
+                const oscGain = this.ctx.createGain();
+                const filter = this.ctx.createBiquadFilter();
+
+                osc.connect(filter);
+                filter.connect(oscGain);
+                oscGain.connect(this.masterGain);
+
+                osc.type = 'triangle'; 
+                osc.frequency.setValueAtTime(freq, time);
+                
+                // Vintage route vibrato
+                osc.frequency.linearRampToValueAtTime(freq + 2.5, time + 0.15);
+                osc.frequency.linearRampToValueAtTime(freq - 2.5, time + 0.3);
+
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(1400, time);
+                filter.frequency.exponentialRampToValueAtTime(600, time + 0.35);
+
+                oscGain.gain.setValueAtTime(0, time);
+                oscGain.gain.linearRampToValueAtTime(0.12, time + 0.06);
+                oscGain.gain.exponentialRampToValueAtTime(0.001, time + 0.38);
+
+                osc.start(time);
+                osc.stop(time + 0.4);
+            }
+        };
+
+        // Complete set of 20 campaign levels (offset-aligned for spacious phone aim-pulling space)
+        const campaignLevels = [
+            {
+                name: "Simple Toss",
+                par: 1,
+                desc: "No obstacles. Just throw it straight in.",
+                spawn: { x: 220, y: 380 }, 
+                bin: { x: 800, y: 420 },
+                wind: 0,
+                obstacles: []
+            },
+            {
+                name: "Desk Drafter",
+                par: 2,
+                desc: "Ride the breeze of the desk fan over the server shelf.",
+                spawn: { x: 220, y: 400 },
+                bin: { x: 850, y: 450 },
+                wind: 1.5,
+                obstacles: [
+                    { id: "wall1", type: "solid", x: 480, y: 300, w: 80, h: 250, color: "#334155" },
+                    { id: "fan1", type: "fan", x: 280, y: 400, w: 120, h: 100, fx: 4.5, fy: -2.0 }
+                ]
+            },
+            {
+                name: "Over the Bookshelf",
+                par: 2,
+                desc: "Bounce cleanly off the wooden desktop.",
+                spawn: { x: 220, y: 250 },
+                bin: { x: 820, y: 420 },
+                wind: 0,
+                obstacles: [
+                    { id: "wall1", type: "solid", x: 450, y: 150, w: 100, h: 400, color: "#475569" }
+                ]
+            },
+            {
+                name: "The Clipboard Spring",
+                par: 2,
+                desc: "Bounce cleanly off the highly elastic, responsive clipboard launcher.",
+                spawn: { x: 220, y: 440 },
+                bin: { x: 880, y: 220 },
+                wind: 0,
+                obstacles: [
+                    { id: "spring1", type: "spring", x: 440, y: 460, w: 120, h: 25, k: 1.95 }, 
+                    { id: "wall1", type: "solid", x: 640, y: 190, w: 60, h: 250, color: "#1e293b" } 
+                ]
+            },
+            {
+                name: "Wind Chamber",
+                par: 2,
+                desc: "Two fans operating in conflict. Find the slipstream corridor.",
+                spawn: { x: 220, y: 250 },
+                bin: { x: 850, y: 420 },
+                wind: -1.2, 
+                obstacles: [
+                    { id: "fan1", type: "fan", x: 340, y: 350, w: 140, h: 120, fx: 0, fy: -4.5 }, 
+                    { id: "fan2", type: "fan", x: 580, y: 50, w: 140, h: 120, fx: 3.5, fy: 2.0 }, 
+                    { id: "wall1", type: "solid", x: 490, y: 240, w: 50, h: 210, color: "#334155" } 
+                ]
+            },
+            {
+                name: "Patrol Grid",
+                par: 2,
+                desc: "Wait for the moving platform to clear a pathway.",
+                spawn: { x: 220, y: 380 },
+                bin: { x: 850, y: 400 },
+                wind: 0,
+                obstacles: [
+                    { id: "move1", type: "moving", x: 480, y: 180, w: 80, h: 220, limitY: 120, speedY: 3, curDir: 1, currentOffset: 0, color: "#38bdf8" }
+                ]
+            },
+            {
+                name: "The Pendulum Ride",
+                par: 3,
+                desc: "Bounce off the dynamic swinging lamp to bridge the desk gap.",
+                spawn: { x: 220, y: 200 },
+                bin: { x: 880, y: 450 },
+                wind: 0,
+                obstacles: [
+                    { id: "spring1", type: "spring", x: 350, y: 450, w: 120, h: 25, k: 1.45 },
+                    { id: "swingLamp", type: "moving", x: 580, y: 100, w: 80, h: 180, limitY: 150, speedY: 4, curDir: 1, currentOffset: 0, color: "#ec4899" }
+                ]
+            },
+            {
+                name: "Crosswinds Alley",
+                par: 3,
+                desc: "A massive draft fan pushes paper balls into a high-bouncing springboard corridor.",
+                spawn: { x: 220, y: 460 },
+                bin: { x: 880, y: 450 },
+                wind: 2.5,
+                obstacles: [
+                    { id: "fan1", type: "fan", x: 340, y: 150, w: 200, h: 180, fx: -6.0, fy: 3.0 },
+                    { id: "spring1", type: "spring", x: 630, y: 480, w: 100, h: 30, k: 1.6 },
+                    { id: "wall1", type: "solid", x: 550, y: 200, w: 40, h: 300, color: "#1e293b" }
+                ]
+            },
+            {
+                name: "Squeeze Through",
+                par: 3,
+                desc: "Timing is everything. Both barriers glide back and forth.",
+                spawn: { x: 220, y: 300 },
+                bin: { x: 850, y: 300 },
+                wind: 0,
+                obstacles: [
+                    { id: "mov1", type: "moving", x: 380, y: 100, w: 60, h: 160, limitY: 140, speedY: 4.5, curDir: 1, currentOffset: 0, color: "#6366f1" },
+                    { id: "mov2", type: "moving", x: 580, y: 300, w: 60, h: 160, limitY: 140, speedY: -4.5, curDir: -1, currentOffset: 0, color: "#6366f1" }
+                ]
+            },
+            {
+                name: "The Henderson Vault",
+                par: 4,
+                desc: "The ultimate testing ground containing double springboard fans.",
+                spawn: { x: 220, y: 460 },
+                bin: { x: 880, y: 150 },
+                wind: -1.0,
+                obstacles: [
+                    { id: "spring1", type: "spring", x: 380, y: 480, w: 90, h: 25, k: 1.65 },
+                    { id: "fan1", type: "fan", x: 520, y: 250, w: 150, h: 120, fx: 5.5, fy: -5.5 },
+                    { id: "wall1", type: "solid", x: 760, y: 250, w: 40, h: 300, color: "#1e293b" },
+                    { id: "spring2", type: "spring", x: 720, y: 480, w: 80, h: 25, k: 1.4 }
+                ]
+            },
+            {
+                name: "Portal Practice",
+                par: 2,
+                desc: "Throw the ball into the Blue entrance to warp cleanly above the goals.",
+                spawn: { x: 220, y: 430 },
+                bin: { x: 820, y: 450 },
+                wind: 0,
+                obstacles: [
+                    { id: "wall1", type: "solid", x: 480, y: 100, w: 80, h: 420, color: "#1e293b" },
+                    { id: "portal1", type: "portal", x: 340, y: 350, targetX: 650, targetY: 150, w: 40, h: 40 }
+                ]
+            },
+            {
+                name: "Gravity Well",
+                par: 2,
+                desc: "Avoid falling into the powerful black hole pulling items downward.",
+                spawn: { x: 220, y: 250 },
+                bin: { x: 820, y: 450 },
+                wind: 0,
+                obstacles: [
+                    { id: "vortex1", type: "vortex", x: 480, y: 300, w: 120, h: 120, force: 1.5 },
+                    { id: "wall1", type: "solid", x: 450, y: 360, w: 60, h: 100, color: "#475569" }
+                ]
+            },
+            {
+                name: "Double Pendulum Maze",
+                par: 3,
+                desc: "Carefully aim through the narrow paths blocked by two swinging lamps.",
+                spawn: { x: 220, y: 430 },
+                bin: { x: 880, y: 450 },
+                wind: 0,
+                obstacles: [
+                    { id: "pend1", type: "pendulum", x: 380, y: 50, w: 40, h: 40, length: 220, radius: 25, angle: 0, speed: 0.05, maxAngle: 0.8 },
+                    { id: "pend2", type: "pendulum", x: 660, y: 50, w: 40, h: 40, length: 220, radius: 25, angle: 0.5, speed: -0.05, maxAngle: 0.8 }
+                ]
+            },
+            {
+                name: "Interdimensional Spring",
+                par: 3,
+                desc: "Use a springboard to launch yourself up into the portal entrance.",
+                spawn: { x: 220, y: 430 },
+                bin: { x: 880, y: 200 },
+                wind: -1.0,
+                obstacles: [
+                    { id: "spring1", type: "spring", x: 350, y: 480, w: 100, h: 25, k: 1.7 },
+                    { id: "portal1", type: "portal", x: 390, y: 120, targetX: 750, targetY: 100, w: 40, h: 40 },
+                    { id: "wall1", type: "solid", x: 580, y: 150, w: 60, h: 360, color: "#1e293b" }
+                ]
+            },
+            {
+                name: "Gravity Repulsion Gate",
+                par: 3,
+                desc: "The white vortex zone repels your paper ball away. Lob it over!",
+                spawn: { x: 220, y: 250 },
+                bin: { x: 850, y: 450 },
+                wind: 0,
+                obstacles: [
+                    { id: "vortex1", type: "vortex", x: 480, y: 200, w: 150, h: 150, force: -2.0 },
+                    { id: "wall1", type: "solid", x: 450, y: 280, w: 60, h: 250, color: "#334155" }
+                ]
+            },
+            {
+                name: "Warped Slipstream",
+                par: 3,
+                desc: "Warp through the portal into a powerful fan current tunnel.",
+                spawn: { x: 220, y: 150 },
+                bin: { x: 850, y: 480 },
+                wind: 0,
+                obstacles: [
+                    { id: "wall1", type: "solid", x: 340, y: 0, w: 80, h: 400, color: "#334155" },
+                    { id: "portal1", type: "portal", x: 240, y: 350, targetX: 480, targetY: 100, w: 40, h: 40 },
+                    { id: "fan1", type: "fan", x: 480, y: 50, w: 180, h: 250, fx: 6.0, fy: 3.0 }
+                ]
+            },
+            {
+                name: "Clockwork Squeeze",
+                par: 4,
+                desc: "Wait for the moving gate and portals to clear a viable path.",
+                spawn: { x: 220, y: 430 },
+                bin: { x: 850, y: 450 },
+                wind: 1.0,
+                obstacles: [
+                    { id: "mov1", type: "moving", x: 350, y: 150, w: 60, h: 180, limitY: 130, speedY: 3.5, curDir: 1, currentOffset: 0, color: "#6366f1" },
+                    { id: "portal1", type: "portal", x: 480, y: 350, targetX: 700, targetY: 150, w: 40, h: 40 },
+                    { id: "wall1", type: "solid", x: 620, y: 250, w: 40, h: 280, color: "#1e293b" }
+                ]
+            },
+            {
+                name: "The Whirlpool Launch",
+                par: 3,
+                desc: "Bounce off a heavy springboard through a gravity whirlpool.",
+                spawn: { x: 220, y: 200 },
+                bin: { x: 850, y: 200 },
+                wind: 0,
+                obstacles: [
+                    { id: "spring1", type: "spring", x: 330, y: 480, w: 120, h: 25, k: 1.5 },
+                    { id: "vortex1", type: "vortex", x: 520, y: 300, w: 160, h: 160, force: 1.8 },
+                    { id: "wall1", type: "solid", x: 700, y: 250, w: 60, h: 280, color: "#475569" }
+                ]
+            },
+            {
+                name: "Swing Gate Bypass",
+                par: 4,
+                desc: "Time your warp around the massive swinging pendulum barrier.",
+                spawn: { x: 220, y: 430 },
+                bin: { x: 880, y: 450 },
+                wind: -1.5,
+                obstacles: [
+                    { id: "portal1", type: "portal", x: 280, y: 200, targetX: 580, targetY: 450, w: 40, h: 40 },
+                    { id: "pend1", type: "pendulum", x: 480, y: 50, w: 40, h: 40, length: 260, radius: 45, angle: 0, speed: 0.04, maxAngle: 1.1 },
+                    { id: "wall1", type: "solid", x: 720, y: 250, w: 50, h: 280, color: "#1e293b" }
+                ]
+            },
+            {
+                name: "Henderson's Mayhem",
+                par: 5,
+                desc: "The final gauntlet: Pendulums, Portal, Springboards, and Winds!",
+                spawn: { x: 220, y: 430 },
+                bin: { x: 880, y: 450 },
+                wind: 2.0,
+                obstacles: [
+                    { id: "spring1", type: "spring", x: 280, y: 480, w: 80, h: 25, k: 1.4 },
+                    { id: "portal1", type: "portal", x: 340, y: 200, targetX: 620, targetY: 100, w: 40, h: 40 },
+                    { id: "pend1", type: "pendulum", x: 480, y: 50, w: 40, h: 40, length: 200, radius: 30, angle: 0.2, speed: 0.05, maxAngle: 0.9 },
+                    { id: "fan1", type: "fan", x: 640, y: 250, w: 140, h: 120, fx: -4.0, fy: 2.0 },
+                    { id: "wall1", type: "solid", x: 820, y: 250, w: 40, h: 280, color: "#334155" }
+                ]
+            }
+        ];
+
+        const bossDialogues = {
+            intro: [
+                "Stop wasting company paper, or you're working this weekend!",
+                "Our budget is tight. Make every single throw count.",
+                "I am watching. Try to throw clean arcs!"
+            ],
+            throw: [
+                "Is that my expense report?! Wait!",
+                "Whoosh... let's see where that goes.",
+                "Aim with determination, Henderson demands results."
+            ],
+            hitWall: [
+                "Thud! Right into the bookshelf. Clean up your desk!",
+                "You are leaving marks on my custom mahogany!",
+                "Watch the paint, kid!"
+            ],
+            hitSpring: [
+                "Boing! What a massive spring action!",
+                "Leveraging physics inside an office cube?",
+                "Now that's what I call elasticity!"
+            ],
+            hitFan: [
+                "Blowing with the draft currents! Fascinating.",
+                "The HVAC system is running strong today.",
+                "Wheee! It's drifting away!"
+            ],
+            win: [
+                "Incredible score! Fine, I will count it as overtime.",
+                "Wow, absolute bullseye! Back to your desk now.",
+                "Nice trajectory. Promote this employee!"
+            ],
+            fail: [
+                "Wasteful throw! Pick that up right now.",
+                "Another one for the floor sweeps crew...",
+                "You missed completely. Try aiming with the target line!"
+            ]
+        };
+
+        const skins = [
+            { id: "classic", name: "Classic White Paper", color: "#f8fafc", secondary: "#94a3b8", shadow: "rgba(148, 163, 184, 0.4)", text: "📝" },
+            { id: "sticky", name: "Sticky Pink Memo", color: "#f472b6", secondary: "#db2777", shadow: "rgba(219, 39, 119, 0.4)", text: "💖" },
+            { id: "gold", name: "Premium Gold Foil", color: "#fbbf24", secondary: "#d97706", shadow: "rgba(217, 119, 6, 0.4)", text: "👑" },
+            { id: "dollar", name: "Quarterly Bonus Green", color: "#34d399", secondary: "#059669", shadow: "rgba(5, 150, 105, 0.4)", text: "💵" }
+        ];
+
+        const canvasThemes = [
+            { id: "blueprint", name: "Classic Blueprint Slate", bg: "#181a26", grid: "rgba(100, 116, 139, 0.08)", text: "#94a3b8" },
+            { id: "white", name: "Office Ledger White", bg: "#fafafc", grid: "rgba(0, 0, 0, 0.05)", text: "#475569" },
+            { id: "red", name: "Executive Mahogany Red", bg: "#450a0a", grid: "rgba(255, 255, 255, 0.06)", text: "#fca5a5" },
+            { id: "dark", name: "Midnight Blackout", bg: "#09090b", grid: "rgba(255, 255, 255, 0.02)", text: "#71717a" },
+            { id: "green", name: "Drafting Desk Green", bg: "#064e3b", grid: "rgba(255, 255, 255, 0.04)", text: "#a7f3d0" }
+        ];
+
+        const state = {
+            currentMode: "play", 
+            currentLevelIdx: 0,
+            activeLevel: null,
+            isTestingSandbox: false,
+            
+            // Score stats 
+            totalScore: 0,
+            attempts: 0,
+
+            // Upgrades Shop Status
+            upgrades: {
+                superSprings: false, 
+                heavyPaper: false,   
+                longAim: false,      
+                bigBasket: false     
+            },
+            
+            ballSpeedMultiplier: 1.0, 
+            binTheme: "classic",      
+
+            // Responsive Viewport Scale Factors (Design canvas is 1000 x 600)
+            zoom: 1.0,
+            offsetX: 0,
+            offsetY: 0,
+
+            // Offline Portrait Ignore Warning Toggle
+            ignoreLandscapeWarning: false,
+
+            // Physics elements
+            ball: {
+                x: 200,
+                y: 100,
+                vx: 0,
+                vy: 0,
+                radius: 12,
+                isThrown: false,
+                isDead: false,
+                rotation: 0,
+                angularVelocity: 0,
+                bounceCount: 0,
+                portalCooldown: 0 
+            },
+
+            gravity: 0.28,
+            airResistance: 0.985,
+            bounceElasticity: 0.65,
+
+            // Out-of-bounds safety auto respawn timer
+            respawnTimer: null,
+
+            // Drag aiming vector
+            isDragging: false,
+            dragStart: { x: 0, y: 0 },
+            dragCurrent: { x: 0, y: 0 },
+            maxDragPower: 120, 
+
+            customLevels: [],
+            activeSkin: skins[0],
+            activeTheme: canvasThemes[0],
+
+            gridSize: 25,
+            gridSnap: true,
+
+            selectedObstacle: null,
+            isResizingObstacle: false,
+            isDraggingPortalExit: false, 
+            resizeStartDim: { w: 0, h: 0 }
+        };
+
+        // DOM elements cache
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+        const canvasFrame = document.getElementById("canvasFrame");
+
+        // UI elements cache
+        const playSidebar = document.getElementById("playSidebar");
+        const editorSidebar = document.getElementById("editorSidebar");
+        const btnPlayMode = document.getElementById("btnPlayMode");
+        const btnEditMode = document.getElementById("btnEditMode");
+        const globalScoreText = document.getElementById("globalScoreText");
+        const hudLevelBadge = document.getElementById("hudLevelBadge");
+        const hudLevelTitle = document.getElementById("hudLevelTitle");
+        const hudLevelWind = document.getElementById("hudLevelWind");
+        const attemptsCounter = document.getElementById("attemptsCounter");
+        const campaignList = document.getElementById("campaignList");
+        const customLevelsList = document.getElementById("customLevelsList");
+        const hudAttempts = document.getElementById("hudAttempts");
+        const sandboxStatusIndicator = document.getElementById("sandboxStatusIndicator");
+
+        const modalStart = document.getElementById("modalStart");
+        const btnStartAudio = document.getElementById("btnStartAudio");
+
+        // Shop / Customizer DOM references
+        const modalStore = document.getElementById("modalStore");
+        const btnOpenStore = document.getElementById("btnOpenStore");
+        const btnCloseStore = document.getElementById("btnCloseStore");
+        const sliderSpeedMultiplier = document.getElementById("sliderSpeedMultiplier");
+        const speedMultiplierVal = document.getElementById("speedMultiplierVal");
+        const btnBinClassic = document.getElementById("btnBinClassic");
+        const btnBinBasketball = document.getElementById("btnBinBasketball");
+        const btnBinToilet = document.getElementById("btnBinToilet");
+
+        const modalVictory = document.getElementById("modalVictory");
+        const victoryTitle = document.getElementById("victoryTitle");
+        const victoryFeedback = document.getElementById("victoryFeedback");
+        const victoryPar = document.getElementById("victoryPar");
+        const victoryShots = document.getElementById("victoryShots");
+        const victoryScore = document.getElementById("victoryScore");
+        const btnRetryLevel = document.getElementById("btnRetryLevel");
+        const btnNextLevel = document.getElementById("btnNextLevel");
+
+        const modalSkin = document.getElementById("modalSkin");
+        const btnSkinSelect = document.getElementById("btnSkinSelect");
+        const btnCloseSkin = document.getElementById("btnCloseSkin");
+        const skinsContainer = document.getElementById("skinsContainer");
+
+        const modalBg = document.getElementById("modalBg");
+        const btnBgSelect = document.getElementById("btnBgSelect");
+        const btnCloseBg = document.getElementById("btnCloseBg");
+        const bgContainer = document.getElementById("bgContainer");
+
+        // Safe Dialog Popup UI references
+        const modalDialog = document.getElementById("modalDialog");
+        const dialogTitle = document.getElementById("dialogTitle");
+        const dialogMessage = document.getElementById("dialogMessage");
+        const dialogButtons = document.getElementById("dialogButtons");
+
+        const selectionPanel = document.getElementById("selectionPanel");
+        const btnGridSnap = document.getElementById("btnGridSnap");
+        const sliderLevelWind = document.getElementById("sliderLevelWind");
+        const levelWindVal = document.getElementById("levelWindVal");
+        const levelNameInput = document.getElementById("levelNameInput");
+        const btnSaveLevel = document.getElementById("btnSaveLevel");
+        const btnExportLevel = document.getElementById("btnExportLevel");
+        const btnImportLevel = document.getElementById("btnImportLevel");
+        const btnResetAll = document.getElementById("btnResetAll");
+
+        // High-visibility mouse tracking vector
+        let mouseX = 0;
+        let mouseY = 0;
+        let isMouseOverCanvas = false;
+        let particles = [];
+
+        // Safe Visual Alert Dialogue System (replaces native alert/confirm popups)
+        function showCustomAlert(title, message, buttons = [{text: "Confirm", style: "bg-violet-600 hover:bg-violet-500", onClick: () => {}}]) {
+            dialogTitle.innerText = title;
+            dialogMessage.innerText = message;
+            dialogButtons.innerHTML = "";
+            
+            buttons.forEach(btn => {
+                const element = document.createElement("button");
+                element.className = `${btn.style || "bg-slate-800 hover:bg-slate-700"} px-4 py-2 rounded-xl text-xs font-bold text-white transition`;
+                element.innerText = btn.text;
+                element.addEventListener("click", () => {
+                    modalDialog.classList.add("hidden");
+                    if (btn.onClick) btn.onClick();
+                });
+                dialogButtons.appendChild(element);
+            });
+            modalDialog.classList.remove("hidden");
+        }
+
+        // LocalStorage State Management
+        function saveStateToLocal() {
+            try {
+                const offlineState = {
+                    totalScore: state.totalScore,
+                    upgrades: state.upgrades,
+                    activeSkinId: state.activeSkin.id,
+                    activeThemeId: state.activeTheme.id,
+                    binTheme: state.binTheme,
+                    ballSpeedMultiplier: state.ballSpeedMultiplier,
+                    currentLevelIdx: state.currentLevelIdx
+                };
+                localStorage.setItem('paper_flight_offline_state_v2', JSON.stringify(offlineState));
+            } catch (e) {
+                // Ignore storage limits quietly
+            }
+        }
+
+        function loadStateFromLocal() {
+            try {
+                const stored = localStorage.getItem('paper_flight_offline_state_v2');
+                if (stored) {
+                    const loaded = JSON.parse(stored);
+                    state.totalScore = loaded.totalScore ?? 0;
+                    state.upgrades = loaded.upgrades ?? state.upgrades;
+                    state.binTheme = loaded.binTheme ?? "classic";
+                    state.ballSpeedMultiplier = loaded.ballSpeedMultiplier ?? 1.0;
+                    state.currentLevelIdx = loaded.currentLevelIdx ?? 0;
+                    
+                    const savedSkin = skins.find(s => s.id === loaded.activeSkinId);
+                    if (savedSkin) state.activeSkin = savedSkin;
+
+                    const savedTheme = canvasThemes.find(t => t.id === loaded.activeThemeId);
+                    if (savedTheme) state.activeTheme = savedTheme;
+
+                    // Sync UI slider
+                    if (sliderSpeedMultiplier) {
+                        sliderSpeedMultiplier.value = state.ballSpeedMultiplier;
+                        speedMultiplierVal.innerText = state.ballSpeedMultiplier.toFixed(2) + "x";
+                    }
+                    globalScoreText.innerText = state.totalScore.toLocaleString();
+                }
+            } catch (e) {
+                // Soft recovery
+            }
+        }
+
+        // Responsive landscape checking
+        function checkOrientation() {
+            const warning = document.getElementById("landscapeWarning");
+            if (window.innerHeight > window.innerWidth && /Mobi|Android|iPhone/i.test(navigator.userAgent)) {
+                if (!state.ignoreLandscapeWarning) {
+                    warning.classList.remove("hidden");
+                }
+            } else {
+                warning.classList.add("hidden");
+            }
+        }
+
+        window.dismissLandscapeWarning = function() {
+            state.ignoreLandscapeWarning = true;
+            document.getElementById("landscapeWarning").classList.add("hidden");
+        };
+
+        // Core Initialize
+        function initApp() {
+            loadStateFromLocal();
+            loadCampaignLevelsList();
+            loadCustomLevels();
+            loadActiveLevel(campaignLevels[state.currentLevelIdx]);
+            renderSkinsOption();
+            renderBgThemesOption();
+            updateShopUI();
+            resizeCanvas();
+            checkOrientation();
+
+            // Setup Event Handlers
+            window.addEventListener('resize', () => {
+                resizeCanvas();
+                resetBall();
+                checkOrientation();
+            });
+            window.addEventListener('orientationchange', () => {
+                resizeCanvas();
+                resetBall();
+                checkOrientation();
+            });
+            
+            // Audio startup
+            btnStartAudio.addEventListener('click', () => {
+                sfx.init();
+                modalStart.classList.add('hidden');
+                triggerBossComment(bossDialogues.intro);
+            });
+
+            // Music Mute trigger button
+            document.getElementById("btnMuteMusic").addEventListener('click', () => {
+                music.toggleMute();
+            });
+
+            // Song switching select dropdown
+            document.getElementById("songSelect").addEventListener('change', (e) => {
+                music.changeTrack(e.target.value);
+            });
+
+            // Level reset shortcut
+            window.addEventListener('keydown', (e) => {
+                if (e.key.toLowerCase() === 'r') {
+                    resetBall();
+                }
+            });
+
+            // General Canvas Interactivity handlers (Touch & Click Support)
+            canvas.addEventListener('mousedown', handleMouseDown);
+            canvas.addEventListener('mousemove', handleMouseMove);
+            window.addEventListener('mouseup', handleMouseUp);
+            canvas.addEventListener('mouseenter', () => isMouseOverCanvas = true);
+            canvas.addEventListener('mouseleave', () => {
+                isMouseOverCanvas = false;
+                if (!state.isDragging) {
+                    state.isDragging = false;
+                }
+            });
+
+            // Touch events translation for Mobile Offline play
+            canvas.addEventListener('touchstart', handleTouchStart, { passive: false });
+            canvas.addEventListener('touchmove', handleTouchMove, { passive: false });
+            canvas.addEventListener('touchend', handleTouchEnd, { passive: false });
+
+            // Collapsible Mobile Sidebar panel triggers
+            const btnToggleSidebar = document.getElementById("btnToggleSidebar");
+            btnToggleSidebar.addEventListener('click', () => {
+                const targetSidebar = state.currentMode === 'play' ? playSidebar : editorSidebar;
+                targetSidebar.classList.toggle('-translate-x-full');
+            });
+
+            document.querySelectorAll(".btnCloseMobileSidebar").forEach(btn => {
+                btn.addEventListener('click', () => {
+                    playSidebar.classList.add('-translate-x-full');
+                    editorSidebar.classList.add('-translate-x-full');
+                });
+            });
+
+            // Theme/Skin selections modals triggers
+            btnSkinSelect.addEventListener('click', () => modalSkin.classList.remove('hidden'));
+            btnCloseSkin.addEventListener('click', () => modalSkin.classList.add('hidden'));
+
+            btnBgSelect.addEventListener('click', () => modalBg.classList.remove('hidden'));
+            btnCloseBg.addEventListener('click', () => modalBg.classList.add('hidden'));
+
+            // Play / Sandbox Editor Switches
+            btnPlayMode.addEventListener('click', () => setMode('play'));
+            btnEditMode.addEventListener('click', () => setMode('edit'));
+
+            // Sandbox specific actions
+            btnGridSnap.addEventListener('click', () => {
+                state.gridSnap = !state.gridSnap;
+                btnGridSnap.innerText = `Grid Snap: ${state.gridSnap ? "ON" : "OFF"}`;
+            });
+
+            sliderLevelWind.addEventListener('input', (e) => {
+                const windPower = parseFloat(e.target.value);
+                levelWindVal.innerText = windPower;
+                if (state.activeLevel) {
+                    state.activeLevel.wind = windPower;
+                    updateHUD();
+                }
+            });
+
+            levelNameInput.addEventListener('input', (e) => {
+                if (state.activeLevel) {
+                    state.activeLevel.name = e.target.value;
+                    updateHUD();
+                }
+            });
+
+            btnSaveLevel.addEventListener('click', saveSandboxLevelToLocal);
+            btnExportLevel.addEventListener('click', exportLevelShareCode);
+            btnImportLevel.addEventListener('click', importLevelShareCode);
+            btnResetAll.addEventListener('click', resetAllUserProgress);
+
+            // Victory overlay buttons
+            btnRetryLevel.addEventListener('click', () => {
+                modalVictory.classList.add('hidden');
+                resetBall();
+            });
+
+            btnNextLevel.addEventListener('click', () => {
+                modalVictory.classList.add('hidden');
+                const nextIdx = state.currentLevelIdx + 1;
+                if (nextIdx < campaignLevels.length) {
+                    state.currentLevelIdx = nextIdx;
+                    loadActiveLevel(campaignLevels[nextIdx]);
+                    loadCampaignLevelsList();
+                    saveStateToLocal();
+                } else {
+                    triggerBossComment(["Incredible! You have finished the whole campaign! Try Sandbox now."]);
+                }
+            });
+
+            // Shop / Upgrades Controller assignments
+            btnOpenStore.addEventListener('click', () => {
+                modalStore.classList.remove('hidden');
+                updateShopUI();
+            });
+            btnCloseStore.addEventListener('click', () => modalStore.classList.add('hidden'));
+
+            sliderSpeedMultiplier.addEventListener('input', (e) => {
+                state.ballSpeedMultiplier = parseFloat(e.target.value);
+                speedMultiplierVal.innerText = state.ballSpeedMultiplier.toFixed(2) + "x";
+                saveStateToLocal();
+            });
+
+            btnBinClassic.addEventListener('click', () => selectBinTheme('classic'));
+            btnBinBasketball.addEventListener('click', () => selectBinTheme('basketball'));
+            btnBinToilet.addEventListener('click', () => selectBinTheme('toilet'));
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Responsive camera scaling matrices (Calculates responsive factor mapping screen pixels -> virtual 1000x600 space)
+        function resizeCanvas() {
+            canvas.width = canvasFrame.clientWidth;
+            canvas.height = canvasFrame.clientHeight;
+
+            // Design dimensions
+            const designW = 1000;
+            const designH = 600;
+
+            const scaleX = canvas.width / designW;
+            const scaleY = canvas.height / designH;
+            
+            // Auto fit inside the current mobile view safely (Zooming mechanism)
+            state.zoom = Math.max(0.35, Math.min(1.4, Math.min(scaleX, scaleY)));
+
+            // Offset alignment centers drawing space cleanly
+            state.offsetX = (canvas.width - designW * state.zoom) / 2;
+            state.offsetY = (canvas.height - designH * state.zoom) / 2;
+        }
+
+        // Toggle Application Play/Edit Modes
+        function setMode(mode) {
+            state.currentMode = mode;
+            state.selectedObstacle = null;
+            state.isDragging = false;
+            updateSelectionUI();
+
+            // Auto-hide mobile sidebars on transition
+            playSidebar.classList.add('-translate-x-full');
+            editorSidebar.classList.add('-translate-x-full');
+
+            if (mode === 'play') {
+                state.isTestingSandbox = false;
+                btnPlayMode.className = "px-3 md:px-4 py-1.5 rounded-lg text-xs md:text-sm font-semibold transition-all duration-200 flex items-center space-x-1.5 bg-violet-600 text-white shadow-md";
+                btnEditMode.className = "px-3 md:px-4 py-1.5 rounded-lg text-xs md:text-sm font-semibold text-slate-400 hover:text-white transition-all duration-200 flex items-center space-x-1.5";
+                
+                hudAttempts.classList.remove('hidden');
+                sandboxStatusIndicator.classList.add('hidden');
+                
+                loadActiveLevel(campaignLevels[state.currentLevelIdx]);
+            } else {
+                state.isTestingSandbox = true;
+                btnEditMode.className = "px-3 md:px-4 py-1.5 rounded-lg text-xs md:text-sm font-semibold transition-all duration-200 flex items-center space-x-1.5 bg-violet-600 text-white shadow-md";
+                btnPlayMode.className = "px-3 md:px-4 py-1.5 rounded-lg text-xs md:text-sm font-semibold text-slate-400 hover:text-white transition-all duration-200 flex items-center space-x-1.5";
+                
+                hudAttempts.classList.add('hidden');
+                sandboxStatusIndicator.classList.remove('hidden');
+                
+                const customDraft = {
+                    name: levelNameInput.value || "Custom Stage Layout",
+                    par: 2,
+                    spawn: { x: 220, y: 380 },
+                    bin: { x: 800, y: 400 },
+                    wind: parseFloat(sliderLevelWind.value),
+                    obstacles: []
+                };
+                loadActiveLevel(customDraft);
+            }
+        }
+
+        // Customize target basket theme
+        function selectBinTheme(themeId) {
+            if (themeId === 'basketball' && state.currentLevelIdx < 1) {
+                showCustomAlert("Theme Locked", "Beat Campaign Level 1 first to unlock the Championship Basketball Hoop!");
+                return;
+            }
+            if (themeId === 'toilet' && state.currentLevelIdx < 2) {
+                showCustomAlert("Theme Locked", "Beat Campaign Level 2 first to unlock the Porcelain Royal Toilet!");
+                return;
+            }
+
+            state.binTheme = themeId;
+            updateShopUI();
+            saveStateToLocal();
+            showCustomAlert("Basket Swapped!", `Successfully set target style to ${themeId.toUpperCase()}. Let's toss!`);
+        }
+
+        // Refresh Point Upgrade Store view highlights
+        function updateShopUI() {
+            // Target Buttons highlight
+            btnBinClassic.className = `p-3 rounded-xl border-2 text-center transition flex flex-col items-center space-y-1 ${state.binTheme === 'classic' ? 'border-violet-500 bg-violet-500/10' : 'border-slate-800 bg-slate-950 hover:bg-slate-900'}`;
+            
+            const isBBallLocked = state.currentLevelIdx < 1;
+            btnBinBasketball.className = `p-3 rounded-xl border-2 text-center transition flex flex-col items-center space-y-1 ${isBBallLocked ? 'opacity-40 border-slate-950 bg-slate-950/20 cursor-not-allowed' : state.binTheme === 'basketball' ? 'border-violet-500 bg-violet-500/10' : 'border-slate-800 bg-slate-950 hover:bg-slate-900'}`;
+            btnBinBasketball.querySelector('span:last-child').innerText = isBBallLocked ? "Lvl 2 Unlock" : "Unlocked";
+
+            const isToiletLocked = state.currentLevelIdx < 2;
+            btnBinToilet.className = `p-3 rounded-xl border-2 text-center transition flex flex-col items-center space-y-1 ${isToiletLocked ? 'opacity-40 border-slate-950 bg-slate-950/20 cursor-not-allowed' : state.binTheme === 'toilet' ? 'border-violet-500 bg-violet-500/10' : 'border-slate-800 bg-slate-950 hover:bg-slate-900'}`;
+            btnBinToilet.querySelector('span:last-child').innerText = isToiletLocked ? "Lvl 3 Unlock" : "Unlocked";
+
+            // Points Balance Counter Header
+            globalScoreText.innerText = state.totalScore.toLocaleString();
+            const mobileBadge = document.getElementById("mobileScoreBadge");
+            if (mobileBadge) mobileBadge.innerText = `${state.totalScore.toLocaleString()} pts`;
+
+            // Render Upgrade purchasing state
+            updateSingleUpgradeBtn('superSprings', 'btnBuySprings', 1500);
+            updateSingleUpgradeBtn('heavyPaper', 'btnBuyWind', 2000);
+            updateSingleUpgradeBtn('longAim', 'btnBuyAim', 1200);
+            updateSingleUpgradeBtn('bigBasket', 'btnBuyBasket', 2500);
+        }
+
+        function updateSingleUpgradeBtn(key, elementId, cost) {
+            const btn = document.getElementById(elementId);
+            if (!btn) return;
+
+            if (state.upgrades[key]) {
+                btn.className = "text-[11px] font-bold bg-violet-600/20 border border-violet-500/30 px-3 py-1.5 rounded-lg text-violet-300 pointer-events-none space-mono shrink-0";
+                btn.innerText = "ACTIVE PERK";
+            } else {
+                btn.className = "text-[11px] font-bold bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 rounded-lg text-white transition space-mono shrink-0 shadow-sm";
+                btn.innerText = `${cost.toLocaleString()} pts`;
+            }
+        }
+
+        // Point Purchase System callback
+        window.purchaseUpgrade = function(key, cost) {
+            if (state.upgrades[key]) return;
+
+            if (state.totalScore < cost) {
+                showCustomAlert("Insufficient Points!", `You have ${state.totalScore.toLocaleString()} pts, but this upgrade requires ${cost.toLocaleString()} pts. Play more levels to accumulate score!`);
+                return;
+            }
+
+            // Deduct points safely
+            state.totalScore -= cost;
+            state.upgrades[key] = true;
+            updateShopUI();
+            saveStateToLocal();
+            
+            showCustomAlert("Upgrade Active!", `You purchased ${key.toUpperCase()}. The perk is now permanently applied to your board!`);
+            sfx.play('win');
+        };
+
+        // Render skins UI list
+        function renderSkinsOption() {
+            skinsContainer.innerHTML = "";
+            skins.forEach(skin => {
+                const btn = document.createElement("button");
+                btn.className = `p-4 rounded-xl border-2 text-left transition flex items-center space-x-3 ${state.activeSkin.id === skin.id ? 'bg-violet-600/10 border-violet-500' : 'bg-slate-950 border-slate-800 hover:bg-slate-900'}`;
+                btn.innerHTML = `
+                    <div class="text-3xl">${skin.text}</div>
+                    <div>
+                        <p class="text-xs font-bold text-white">${skin.name}</p>
+                        <p class="text-[10px] text-slate-500">Select skin</p>
+                    </div>
+                `;
+                btn.addEventListener('click', () => {
+                    state.activeSkin = skin;
+                    renderSkinsOption();
+                    saveStateToLocal();
+                    modalSkin.classList.add('hidden');
+                });
+                skinsContainer.appendChild(btn);
+            });
+        }
+
+        // Render Background Themes picker
+        function renderBgThemesOption() {
+            bgContainer.innerHTML = "";
+            canvasThemes.forEach(theme => {
+                const btn = document.createElement("button");
+                const isSelected = state.activeTheme.id === theme.id;
+                btn.className = `p-3 rounded-xl border-2 text-left transition flex justify-between items-center ${isSelected ? 'bg-indigo-600/20 border-indigo-500' : 'bg-slate-950 border-slate-800 hover:bg-slate-900'}`;
+                btn.innerHTML = `
+                    <div>
+                        <p class="text-xs font-bold text-white">${theme.name}</p>
+                    </div>
+                    <div class="w-6 h-6 rounded border border-slate-700" style="background-color: ${theme.bg};"></div>
+                `;
+                btn.addEventListener('click', () => {
+                    state.activeTheme = theme;
+                    renderBgThemesOption();
+                    saveStateToLocal();
+                    modalBg.classList.add('hidden');
+                });
+                bgContainer.appendChild(btn);
+            });
+        }
+
+        // Populate Campaign Levels Panel
+        function loadCampaignLevelsList() {
+            campaignList.innerHTML = "";
+            campaignLevels.forEach((lvl, idx) => {
+                const btn = document.createElement("button");
+                const isSelected = idx === state.currentLevelIdx;
+                btn.className = `w-full text-left p-2.5 rounded-xl border transition flex justify-between items-center ${isSelected ? 'bg-indigo-600/10 border-indigo-500 text-white font-semibold' : 'bg-slate-950/40 border-slate-800 hover:bg-slate-950/70 text-slate-300'}`;
+                btn.innerHTML = `
+                    <div class="space-y-0.5">
+                        <p class="text-[9px] text-indigo-400 font-bold tracking-wider uppercase space-mono">LVL ${idx + 1}</p>
+                        <p class="text-xs truncate max-w-[150px]">${lvl.name}</p>
+                    </div>
+                    <span class="text-[10px] space-mono">Par: ${lvl.par}</span>
+                `;
+                btn.addEventListener('click', () => {
+                    state.currentLevelIdx = idx;
+                    loadActiveLevel(lvl);
+                    loadCampaignLevelsList();
+                    saveStateToLocal();
+                    playSidebar.classList.add('-translate-x-full');
+                });
+                campaignList.appendChild(btn);
+            });
+        }
+
+        // Active Level loader
+        function loadActiveLevel(lvl) {
+            state.activeLevel = JSON.parse(JSON.stringify(lvl));
+            
+            // Sync angles for pendulums on level load
+            state.activeLevel.obstacles.forEach(obs => {
+                if (obs.type === 'pendulum') {
+                    obs.currentAngle = obs.angle || 0;
+                }
+            });
+
+            resetBall();
+            state.attempts = 0;
+            updateHUD();
+
+            if (state.currentMode === 'edit') {
+                levelNameInput.value = state.activeLevel.name;
+                sliderLevelWind.value = state.activeLevel.wind;
+                levelWindVal.innerText = state.activeLevel.wind;
+            }
+
+            particles = [];
+            const windDir = Math.sign(state.activeLevel.wind);
+            if (windDir !== 0) {
+                for (let i = 0; i < 25; i++) {
+                    particles.push({
+                        x: Math.random() * 1000,
+                        y: Math.random() * 600,
+                        vx: state.activeLevel.wind * (0.8 + Math.random() * 0.5),
+                        vy: (Math.random() - 0.5) * 0.5,
+                        life: Math.random() * 100
+                    });
+                }
+            }
+        }
+
+        // Reset paper ball to initial spawn parameters
+        function resetBall() {
+            if (state.respawnTimer) {
+                clearTimeout(state.respawnTimer);
+                state.respawnTimer = null;
+            }
+            if (!state.activeLevel) return;
+            state.ball.x = state.activeLevel.spawn.x;
+            state.ball.y = state.activeLevel.spawn.y;
+            state.ball.vx = 0;
+            state.ball.vy = 0;
+            state.ball.isThrown = false;
+            state.ball.isDead = false;
+            state.ball.bounceCount = 0;
+            state.ball.rotation = 0;
+            state.ball.angularVelocity = 0;
+            state.ball.portalCooldown = 0;
+            state.isDragging = false;
+            attemptsCounter.innerText = state.attempts;
+        }
+
+        // Display current Wind forces, Attempts & Names
+        function updateHUD() {
+            if (!state.activeLevel) return;
+            
+            if (state.currentMode === 'play') {
+                hudLevelBadge.innerText = `CAMPAIGN LEVEL ${state.currentLevelIdx + 1}`;
+            } else {
+                hudLevelBadge.innerText = `SANDBOX CREATOR`;
+            }
+
+            hudLevelTitle.innerText = state.activeLevel.name;
+            const absoluteWind = Math.abs(state.activeLevel.wind);
+            const windDirSymbol = state.activeLevel.wind > 0 ? "➔" : state.activeLevel.wind < 0 ? "⬅" : "";
+            hudLevelWind.innerText = `WIND: ${absoluteWind.toFixed(1)} m/s ${windDirSymbol}`;
+            attemptsCounter.innerText = state.attempts;
+        }
+
+        // Procedural speech synthesizer response
+        function triggerBossComment(dialoguePool) {
+            const index = Math.floor(Math.random() * dialoguePool.length);
+            const text = dialoguePool[index];
+            const bubble = document.getElementById("bossBubbleText");
+            if (bubble) {
+                bubble.innerText = `"${text}"`;
+            }
+            
+            const avatar = document.getElementById("bossAvatar");
+            if (avatar) {
+                if (dialoguePool === bossDialogues.fail) {
+                    avatar.innerText = "😡";
+                } else if (dialoguePool === bossDialogues.win) {
+                    avatar.innerText = "🤩";
+                } else if (dialoguePool === bossDialogues.hitWall) {
+                    avatar.innerText = "🤨";
+                } else {
+                    avatar.innerText = "👔";
+                }
+            }
+        }
+
+        function getDistance(x1, y1, x2, y2) {
+            return Math.sqrt((x2 - x1) ** 2 + (y2 - y1) ** 2);
+        }
+
+        // Touch event translation matching virtual camera coordinates
+        function handleTouchStart(e) {
+            if (e.touches.length > 1) return; 
+            const touch = e.touches[0];
+            const mouseEvent = new MouseEvent('mousedown', {
+                clientX: touch.clientX,
+                clientY: touch.clientY
+            });
+            canvas.dispatchEvent(mouseEvent);
+            if (state.isDragging || state.selectedObstacle) {
+                e.preventDefault();
+            }
+        }
+
+        function handleTouchMove(e) {
+            if (e.touches.length > 1) return;
+            const touch = e.touches[0];
+            const mouseEvent = new MouseEvent('mousemove', {
+                clientX: touch.clientX,
+                clientY: touch.clientY
+            });
+            canvas.dispatchEvent(mouseEvent);
+            if (state.isDragging || state.selectedObstacle) {
+                e.preventDefault();
+            }
+        }
+
+        function handleTouchEnd(e) {
+            const mouseEvent = new MouseEvent('mouseup', {});
+            window.dispatchEvent(mouseEvent);
+        }
+
+        // Main Mouse interactions mapped using virtual scaling camera translations
+        function handleMouseDown(e) {
+            const rect = canvas.getBoundingClientRect();
+            // TRANSLATING CLICK: Convert actual window viewport pixels -> virtual 1000x600 layout coordinate frame
+            const clickX = (e.clientX - rect.left - state.offsetX) / state.zoom;
+            const clickY = (e.clientY - rect.top - state.offsetY) / state.zoom;
+
+            // --- 1. Sandbox Editor Selection Mechanism ---
+            if (state.currentMode === 'edit') {
+                if (state.selectedObstacle) {
+                    // Check resizing click
+                    const resizeHandleX = state.selectedObstacle.x + state.selectedObstacle.w;
+                    const resizeHandleY = state.selectedObstacle.y + state.selectedObstacle.h;
+                    if (getDistance(clickX, clickY, resizeHandleX, resizeHandleY) < 18) {
+                        state.isResizingObstacle = true;
+                        state.resizeStartDim = { w: state.selectedObstacle.w, h: state.selectedObstacle.h };
+                        state.dragStart = { x: clickX, y: clickY };
+                        return;
+                    }
+
+                    // Check portal secondary exit point click
+                    if (state.selectedObstacle.type === 'portal') {
+                        const distToExit = getDistance(clickX, clickY, state.selectedObstacle.targetX, state.selectedObstacle.targetY);
+                        if (distToExit < 22) {
+                            state.isDraggingPortalExit = true;
+                            state.dragStart = { x: clickX - state.selectedObstacle.targetX, y: clickY - state.selectedObstacle.targetY };
+                            return;
+                        }
+                    }
+                }
+
+                // Check collision click selection with placed obstacles
+                let selectedAny = false;
+                for (let i = state.activeLevel.obstacles.length - 1; i >= 0; i--) {
+                    const obs = state.activeLevel.obstacles[i];
+                    if (clickX >= obs.x && clickX <= obs.x + obs.w &&
+                        clickY >= obs.y && clickY <= obs.y + obs.h) {
+                        state.selectedObstacle = obs;
+                        selectedAny = true;
+                        
+                        state.isDragging = true;
+                        state.dragStart = { x: clickX - obs.x, y: clickY - obs.y };
+                        updateSelectionUI();
+                        return;
+                    }
+                }
+
+                // Dragging spawn or goal points
+                const distToSpawn = getDistance(clickX, clickY, state.activeLevel.spawn.x, state.activeLevel.spawn.y);
+                if (distToSpawn < 25) {
+                    state.selectedObstacle = { id: "spawn", type: "system" };
+                    state.isDragging = true;
+                    state.dragStart = { x: clickX - state.activeLevel.spawn.x, y: clickY - state.activeLevel.spawn.y };
+                    updateSelectionUI();
+                    return;
+                }
+
+                const distToBin = getDistance(clickX, clickY, state.activeLevel.bin.x + 30, state.activeLevel.bin.y + 35);
+                if (distToBin < 35) {
+                    state.selectedObstacle = { id: "bin", type: "system" };
+                    state.isDragging = true;
+                    state.dragStart = { x: clickX - state.activeLevel.bin.x, y: clickY - state.activeLevel.bin.y };
+                    updateSelectionUI();
+                    return;
+                }
+
+                if (!selectedAny) {
+                    state.selectedObstacle = null;
+                    updateSelectionUI();
+                }
+            }
+
+            // --- 2. Slingshot Drag Control (Both Play & Sandbox Test Mode) ---
+            if (!state.ball.isThrown) {
+                const distToBall = getDistance(clickX, clickY, state.ball.x, state.ball.y);
+                if (distToBall < 55) {
+                    state.isDragging = true;
+                    state.dragStart = { x: state.ball.x, y: state.ball.y };
+                    state.dragCurrent = { x: clickX, y: clickY };
+                }
+            }
+        }
+
+        // Live cursor tracking with offset translation
+        function handleMouseMove(e) {
+            const rect = canvas.getBoundingClientRect();
+            // Translate current screen coords into design frame space
+            mouseX = (e.clientX - rect.left - state.offsetX) / state.zoom;
+            mouseY = (e.clientY - rect.top - state.offsetY) / state.zoom;
+
+            if (!state.isDragging && !state.isResizingObstacle && !state.isDraggingPortalExit) return;
+
+            // Live resizing
+            if (state.isResizingObstacle && state.selectedObstacle) {
+                let dx = mouseX - (state.selectedObstacle.x + state.selectedObstacle.w);
+                let dy = mouseY - (state.selectedObstacle.y + state.selectedObstacle.h);
+                let newW = state.selectedObstacle.w + dx;
+                let newH = state.selectedObstacle.h + dy;
+
+                if (state.gridSnap) {
+                    newW = Math.round(newW / state.gridSize) * state.gridSize;
+                    newH = Math.round(newH / state.gridSize) * state.gridSize;
+                }
+
+                state.selectedObstacle.w = Math.max(30, newW);
+                state.selectedObstacle.h = Math.max(20, newH);
+                return;
+            }
+
+            // Live portal exit drag
+            if (state.isDraggingPortalExit && state.selectedObstacle) {
+                let newX = mouseX - state.dragStart.x;
+                let newY = mouseY - state.dragStart.y;
+                if (state.gridSnap) {
+                    newX = Math.round(newX / state.gridSize) * state.gridSize;
+                    newY = Math.round(newY / state.gridSize) * state.gridSize;
+                }
+                state.selectedObstacle.targetX = Math.max(0, Math.min(1000, newX));
+                state.selectedObstacle.targetY = Math.max(0, Math.min(600, newY));
+                return;
+            }
+
+            // Live dragging of Sandbox Objects
+            if (state.currentMode === 'edit' && state.selectedObstacle) {
+                if (state.selectedObstacle.id === 'spawn') {
+                    let newX = mouseX - state.dragStart.x;
+                    let newY = mouseY - state.dragStart.y;
+                    if (state.gridSnap) {
+                        newX = Math.round(newX / state.gridSize) * state.gridSize;
+                        newY = Math.round(newY / state.gridSize) * state.gridSize;
+                    }
+                    state.activeLevel.spawn.x = Math.max(160, Math.min(970, newX)); 
+                    state.activeLevel.spawn.y = Math.max(30, Math.min(570, newY));
+                    resetBall();
+                } else if (state.selectedObstacle.id === 'bin') {
+                    let newX = mouseX - state.dragStart.x;
+                    let newY = mouseY - state.dragStart.y;
+                    if (state.gridSnap) {
+                        newX = Math.round(newX / state.gridSize) * state.gridSize;
+                        newY = Math.round(newY / state.gridSize) * state.gridSize;
+                    }
+                    state.activeLevel.bin.x = Math.max(30, Math.min(920, newX));
+                    state.activeLevel.bin.y = Math.max(30, Math.min(520, newY));
+                } else {
+                    let newX = mouseX - state.dragStart.x;
+                    let newY = mouseY - state.dragStart.y;
+                    if (state.gridSnap) {
+                        newX = Math.round(newX / state.gridSize) * state.gridSize;
+                        newY = Math.round(newY / state.gridSize) * state.gridSize;
+                    }
+                    state.selectedObstacle.x = Math.max(0, Math.min(1000 - state.selectedObstacle.w, newX));
+                    state.selectedObstacle.y = Math.max(0, Math.min(600 - state.selectedObstacle.h, newY));
+                }
+                return;
+            }
+
+            // Throw pull-back vector tracking
+            state.dragCurrent = { x: mouseX, y: mouseY };
+        }
+
+        // Release the drag to initiate trajectory calculation
+        function handleMouseUp() {
+            if (state.isResizingObstacle) {
+                state.isResizingObstacle = false;
+                return;
+            }
+            if (state.isDraggingPortalExit) {
+                state.isDraggingPortalExit = false;
+                return;
+            }
+
+            if (!state.isDragging) return;
+            state.isDragging = false;
+
+            if (state.currentMode === 'edit' && state.selectedObstacle) {
+                return;
+            }
+
+            const launchVector = calculateLaunchVelocity();
+            const launchSpeed = Math.sqrt(launchVector.vx ** 2 + launchVector.vy ** 2);
+
+            if (launchSpeed > 1.5) {
+                // Apply launch velocity multipliers set by upgrades/sliders
+                state.ball.vx = launchVector.vx * state.ballSpeedMultiplier;
+                state.ball.vy = launchVector.vy * state.ballSpeedMultiplier;
+                state.ball.isThrown = true;
+                state.ball.bounceCount = 0;
+                state.ball.angularVelocity = (launchVector.vx > 0 ? 1 : -1) * (launchSpeed * 0.04);
+                state.attempts++;
+                attemptsCounter.innerText = state.attempts;
+
+                sfx.play('swoosh');
+                triggerBossComment(bossDialogues.throw);
+            }
+        }
+
+        function calculateLaunchVelocity() {
+            if (!state.activeLevel) return { vx: 0, vy: 0 };
+            const startX = state.activeLevel.spawn.x;
+            const startY = state.activeLevel.spawn.y;
+            const currentX = state.dragCurrent.x;
+            const currentY = state.dragCurrent.y;
+
+            const dx = startX - currentX;
+            const dy = startY - currentY;
+            const dist = getDistance(startX, startY, currentX, currentY);
+
+            const clampPower = Math.min(dist, state.maxDragPower);
+            const ratio = dist > 0 ? clampPower / dist : 0;
+
+            const throwMultiplier = 0.16;
+            return {
+                vx: dx * ratio * throwMultiplier,
+                vy: dy * ratio * throwMultiplier
+            };
+        }
+
+        // --- Core Sandbox Level List Local Saving ---
+        function loadCustomLevels() {
+            try {
+                const stored = localStorage.getItem('paper_flight_custom_levels');
+                if (stored) {
+                    state.customLevels = JSON.parse(stored);
+                }
+            } catch (e) {
+                state.customLevels = [];
+            }
+            renderCustomLevelsList();
+        }
+
+        function renderCustomLevelsList() {
+            customLevelsList.innerHTML = "";
+            if (state.customLevels.length === 0) {
+                customLevelsList.innerHTML = `
+                    <div class="text-xs text-slate-500 italic p-3 text-center bg-slate-950/20 rounded-lg border border-dashed border-slate-800">
+                        No sandbox levels yet. Make one in the Sandbox editor!
+                    </div>
+                `;
+                return;
+            }
+
+            state.customLevels.forEach((lvl, idx) => {
+                const div = document.createElement("div");
+                div.className = "flex items-center space-x-2 w-full group";
+                
+                const btn = document.createElement("button");
+                btn.className = "flex-1 text-left p-2 bg-slate-950/80 hover:bg-slate-950 border border-slate-800 rounded-lg transition text-slate-300 text-xs truncate font-medium";
+                btn.innerText = lvl.name || `My Level ${idx + 1}`;
+                btn.addEventListener('click', () => {
+                    setMode('play');
+                    state.currentMode = 'custom';
+                    loadActiveLevel(lvl);
+                    playSidebar.classList.add('-translate-x-full');
+                });
+
+                const delBtn = document.createElement("button");
+                delBtn.className = "p-2 bg-rose-950/40 hover:bg-rose-950 border border-rose-900/40 text-rose-400 rounded-lg text-xs opacity-60 hover:opacity-100 transition duration-150";
+                delBtn.innerHTML = `<i class="fa-solid fa-trash-can"></i>`;
+                delBtn.addEventListener('click', () => {
+                    state.customLevels.splice(idx, 1);
+                    localStorage.setItem('paper_flight_custom_levels', JSON.stringify(state.customLevels));
+                    renderCustomLevelsList();
+                });
+
+                div.appendChild(btn);
+                div.appendChild(delBtn);
+                customLevelsList.appendChild(div);
+            });
+        }
+
+        function saveSandboxLevelToLocal() {
+            if (!state.activeLevel) return;
+            const updatedLevel = {
+                ...state.activeLevel,
+                name: levelNameInput.value || "My Crazy Pitch",
+                wind: parseFloat(sliderLevelWind.value)
+            };
+
+            if (state.customLevels.length > 30) {
+                showCustomAlert("Library Full", "Sandbox library is full. Delete some old layouts to make room!");
+                return;
+            }
+
+            state.customLevels.push(updatedLevel);
+            localStorage.setItem('paper_flight_custom_levels', JSON.stringify(state.customLevels));
+            renderCustomLevelsList();
+            
+            showCustomAlert("Layout Saved!", "Your custom stage blueprint has been saved successfully in your local browser storage.");
+            triggerBossComment(["Your custom stage blueprint has been saved successfully!"]);
+        }
+
+        function exportLevelShareCode() {
+            if (!state.activeLevel) return;
+            try {
+                const updatedLevel = {
+                    ...state.activeLevel,
+                    name: levelNameInput.value || "Export Blueprint"
+                };
+                const json = JSON.stringify(updatedLevel);
+                const base64 = btoa(unescape(encodeURIComponent(json)));
+                
+                const tempInput = document.createElement("input");
+                document.body.appendChild(tempInput);
+                tempInput.value = base64;
+                tempInput.select();
+                document.execCommand('copy');
+                document.body.removeChild(tempInput);
+
+                showCustomAlert("Share Code Copied!", "Your custom sandbox level structure is copied to your keyboard clipboard. Share this string with other players!");
+                triggerBossComment(["Blueprint code copied to clipboard! Share it with friends!"]);
+            } catch(e) {
+                triggerBossComment(["Export failed. Blueprint size is too complex."]);
+            }
+        }
+
+        function importLevelShareCode() {
+            const rawCode = prompt("Paste your friends Level Share Code here:");
+            if (!rawCode) return;
+
+            try {
+                const decodedJson = decodeURIComponent(escape(atob(rawCode.trim())));
+                const parsedLvl = JSON.parse(decodedJson);
+                
+                if (parsedLvl.spawn && parsedLvl.bin && Array.isArray(parsedLvl.obstacles)) {
+                    loadActiveLevel(parsedLvl);
+                    showCustomAlert("Import Successful!", "The custom workspace code loaded perfectly onto your flight deck.");
+                } else {
+                    throw new Error("Invalid format");
+                }
+            } catch(e) {
+                showCustomAlert("Import Failed", "Failed to read the imported share code. Ensure you copied the entire text chain.");
+            }
+        }
+
+        function resetAllUserProgress() {
+            showCustomAlert(
+                "Reset Everything?", 
+                "Warning! This will clear all level accomplishments, points, purchases, and delete custom sandbox creations.",
+                [
+                    {
+                        text: "Yes, Reset All",
+                        style: "bg-rose-600 hover:bg-rose-500",
+                        onClick: () => {
+                            localStorage.removeItem('paper_flight_custom_levels');
+                            localStorage.removeItem('paper_flight_offline_state_v2');
+                            state.customLevels = [];
+                            state.currentLevelIdx = 0;
+                            state.upgrades = {
+                                superSprings: false,
+                                heavyPaper: false,
+                                longAim: false,
+                                bigBasket: false
+                            };
+                            state.binTheme = "classic";
+                            state.ballSpeedMultiplier = 1.0;
+                            sliderSpeedMultiplier.value = 1.0;
+                            speedMultiplierVal.innerText = "1.00x";
+                            loadCustomLevels();
+                            loadActiveLevel(campaignLevels[0]);
+                            loadCampaignLevelsList();
+                            state.totalScore = 0;
+                            globalScoreText.innerText = "0";
+                            showCustomAlert("Wipe Completed", "All user files and points levels have been cleanly formatted.");
+                        }
+                    },
+                    {
+                        text: "Cancel",
+                        style: "bg-slate-800 hover:bg-slate-700",
+                        onClick: () => {}
+                    }
+                ]
+            );
+        }
+
+        // --- Sandbox Element Modifiers Panel UI ---
+        function addSandboxElement(type) {
+            if (!state.activeLevel) return;
+            
+            const newObj = {
+                id: `${type}_${Date.now()}`,
+                type: type,
+                x: 350,
+                y: 200,
+                w: 120,
+                h: 80,
+                color: "#475569"
+            };
+
+            if (type === 'spring') {
+                newObj.w = 100;
+                newObj.h = 24;
+                newObj.k = 1.4;
+            } else if (type === 'fan') {
+                newObj.w = 140;
+                newObj.h = 100;
+                newObj.fx = 4.0;
+                newObj.fy = -2.0;
+            } else if (type === 'moving') {
+                newObj.w = 70;
+                newObj.h = 70;
+                newObj.limitY = 120;
+                newObj.speedY = 3.5;
+                newObj.curDir = 1;
+                newObj.currentOffset = 0;
+            } else if (type === 'pendulum') {
+                newObj.w = 40;
+                newObj.h = 40;
+                newObj.length = 200;
+                newObj.radius = 30;
+                newObj.angle = 0;
+                newObj.speed = 0.04;
+                newObj.maxAngle = 1.0;
+            } else if (type === 'portal') {
+                newObj.w = 40;
+                newObj.h = 40;
+                newObj.targetX = 600;
+                newObj.targetY = 200;
+            } else if (type === 'vortex') {
+                newObj.w = 150;
+                newObj.h = 150;
+                newObj.force = 1.5; 
+            }
+
+            state.activeLevel.obstacles.push(newObj);
+            state.selectedObstacle = newObj;
+            updateSelectionUI();
+        }
+
+        // Populate selected sidebar item configs
+        function updateSelectionUI() {
+            selectionPanel.innerHTML = "";
+            const obs = state.selectedObstacle;
+            if (!obs) {
+                selectionPanel.innerHTML = `<p class="text-xs text-slate-500 italic text-center">No asset selected. Click an object on canvas to configure parameters.</p>`;
+                return;
+            }
+
+            if (obs.type === 'system') {
+                selectionPanel.innerHTML = `
+                    <div class="space-y-2">
+                        <span class="text-[10px] bg-sky-500/20 text-sky-400 px-2 py-0.5 rounded font-bold uppercase">System Object</span>
+                        <h4 class="text-xs font-bold text-slate-200">Interactive Location</h4>
+                        <p class="text-[11px] text-slate-400">Position is adjustable. Move by dragging the glowing asset directly on the board.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const capitalizedType = obs.type.charAt(0).toUpperCase() + obs.type.slice(1);
+
+            let uniqueInputs = "";
+            if (obs.type === 'spring') {
+                uniqueInputs = `
+                    <div>
+                        <label class="block text-[11px] text-slate-400 mb-1">Spring Bounce Force multiplier</label>
+                        <div class="flex items-center space-x-2">
+                            <input type="range" min="1.0" max="2.2" step="0.1" value="${obs.k}" class="w-full accent-emerald-500 bg-slate-800 h-1.5 rounded" oninput="updateObstacleParam('k', this.value)">
+                            <span class="text-xs text-emerald-400 font-bold space-mono">${obs.k}</span>
+                        </div>
+                    </div>
+                `;
+            } else if (obs.type === 'fan') {
+                uniqueInputs = `
+                    <div>
+                        <label class="block text-[11px] text-slate-400 mb-1">Wind Force X (horizontal)</label>
+                        <div class="flex items-center space-x-2">
+                            <input type="range" min="-12.0" max="12.0" step="0.5" value="${obs.fx}" class="w-full accent-cyan-500 bg-slate-800 h-1.5 rounded" oninput="updateObstacleParam('fx', this.value)">
+                            <span class="text-xs text-cyan-400 font-bold space-mono">${obs.fx}</span>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-slate-400 mb-1">Wind Force Y (vertical)</label>
+                        <div class="flex items-center space-x-2">
+                            <input type="range" min="-12.0" max="12.0" step="0.5" value="${obs.fy}" class="w-full accent-cyan-500 bg-slate-800 h-1.5 rounded" oninput="updateObstacleParam('fy', this.value)">
+                            <span class="text-xs text-cyan-400 font-bold space-mono">${obs.fy}</span>
+                        </div>
+                    </div>
+                `;
+            } else if (obs.type === 'moving') {
+                uniqueInputs = `
+                    <div>
+                        <label class="block text-[11px] text-slate-400 mb-1">Moving Slide Distance (px)</label>
+                        <div class="flex items-center space-x-2">
+                            <input type="range" min="50" max="350" step="10" value="${obs.limitY}" class="w-full accent-violet-500 bg-slate-800 h-1.5 rounded" oninput="updateObstacleParam('limitY', this.value)">
+                            <span class="text-xs text-violet-400 font-bold space-mono">${obs.limitY}</span>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-slate-400 mb-1">Moving speed velocity</label>
+                        <div class="flex items-center space-x-2">
+                            <input type="range" min="1.0" max="8.0" step="0.5" value="${Math.abs(obs.speedY)}" class="w-full accent-violet-500 bg-slate-800 h-1.5 rounded" oninput="updateObstacleParam('speedY', this.value)">
+                            <span class="text-xs text-violet-400 font-bold space-mono">${Math.abs(obs.speedY)}</span>
+                        </div>
+                    </div>
+                `;
+            } else if (obs.type === 'pendulum') {
+                uniqueInputs = `
+                    <div>
+                        <label class="block text-[11px] text-slate-400 mb-1">Cord Length (px)</label>
+                        <div class="flex items-center space-x-2">
+                            <input type="range" min="80" max="300" step="10" value="${obs.length}" class="w-full accent-rose-500 bg-slate-800 h-1.5 rounded" oninput="updateObstacleParam('length', this.value)">
+                            <span class="text-xs text-rose-400 font-bold space-mono">${obs.length}</span>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-slate-400 mb-1">Swing Speed Ratio</label>
+                        <div class="flex items-center space-x-2">
+                            <input type="range" min="0.01" max="0.10" step="0.01" value="${obs.speed}" class="w-full accent-rose-500 bg-slate-800 h-1.5 rounded" oninput="updateObstacleParam('speed', this.value)">
+                            <span class="text-xs text-rose-400 font-bold space-mono">${obs.speed}</span>
+                        </div>
+                    </div>
+                `;
+            } else if (obs.type === 'vortex') {
+                uniqueInputs = `
+                    <div>
+                        <label class="block text-[11px] text-slate-400 mb-1">Gravitational Force Strength</label>
+                        <div class="flex items-center space-x-2">
+                            <input type="range" min="-4.0" max="4.0" step="0.2" value="${obs.force}" class="w-full accent-yellow-500 bg-slate-800 h-1.5 rounded" oninput="updateObstacleParam('force', this.value)">
+                            <span class="text-xs text-yellow-400 font-bold space-mono">${obs.force}</span>
+                        </div>
+                        <p class="text-[9px] text-slate-500 mt-0.5">Positive pulls inwards, negative pushes outwards</p>
+                    </div>
+                `;
+            } else if (obs.type === 'portal') {
+                uniqueInputs = `
+                    <div class="p-2.5 bg-slate-900 border border-slate-800 rounded-lg">
+                        <p class="text-[11px] text-slate-300 font-medium">Linked Portal Gateway</p>
+                        <p class="text-[10px] text-slate-500 mt-1">To position the entrance, drag the blue glowing swirl. To position the warp exit, drag the orange glowing swirl.</p>
+                    </div>
+                `;
+            }
+
+            selectionPanel.innerHTML = `
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[10px] bg-violet-500/20 text-violet-400 px-2 py-0.5 rounded font-bold uppercase">${capitalizedType} Asset</span>
+                        <button onclick="deleteObstacle('${obs.id}')" class="text-xs text-rose-400 hover:text-rose-300">
+                            <i class="fa-solid fa-trash-can mr-1"></i> Delete
+                        </button>
+                    </div>
+
+                    ${uniqueInputs}
+
+                    <!-- Global visual color selector -->
+                    <div>
+                        <label class="block text-[11px] text-slate-400 mb-1">Obstacle Color Shade</label>
+                        <div class="grid grid-cols-4 gap-1.5">
+                            <button onclick="updateObstacleParam('color', '#475569')" class="w-full h-5 rounded border border-slate-700 bg-[#475569]" title="Slate"></button>
+                            <button onclick="updateObstacleParam('color', '#334155')" class="w-full h-5 rounded border border-slate-700 bg-[#334155]" title="Steel"></button>
+                            <button onclick="updateObstacleParam('color', '#1e293b')" class="w-full h-5 rounded border border-slate-700 bg-[#1e293b]" title="Dark Slate"></button>
+                            <button onclick="updateObstacleParam('color', '#0ea5e9')" class="w-full h-5 rounded border border-slate-700 bg-[#0ea5e9]" title="Cyan"></button>
+                            <button onclick="updateObstacleParam('color', '#10b981')" class="w-full h-5 rounded border border-slate-700 bg-[#10b981]" title="Emerald"></button>
+                            <button onclick="updateObstacleParam('color', '#ec4899')" class="w-full h-5 rounded border border-slate-700 bg-[#ec4899]" title="Pink"></button>
+                            <button onclick="updateObstacleParam('color', '#e11d48')" class="w-full h-5 rounded border border-slate-700 bg-[#e11d48]" title="Rose"></button>
+                            <button onclick="updateObstacleParam('color', '#b45309')" class="w-full h-5 rounded border border-slate-700 bg-[#b45309]" title="Amber"></button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        window.updateObstacleParam = function(field, val) {
+            if (!state.selectedObstacle) return;
+            let numericVal = parseFloat(val);
+            
+            if (field === 'color') {
+                state.selectedObstacle.color = val;
+            } else if (field === 'speedY') {
+                const dir = Math.sign(state.selectedObstacle.speedY) || 1;
+                state.selectedObstacle.speedY = numericVal * dir;
+            } else {
+                state.selectedObstacle[field] = numericVal;
+            }
+            updateSelectionUI();
+        };
+
+        window.deleteObstacle = function(id) {
+            if (!state.activeLevel) return;
+            state.activeLevel.obstacles = state.activeLevel.obstacles.filter(o => o.id !== id);
+            state.selectedObstacle = null;
+            updateSelectionUI();
+        };
+
+        // --- Core 2D Vector Physics Loop & Substepping ---
+        function updatePhysics() {
+            if (!state.activeLevel || !state.ball.isThrown || state.ball.isDead) return;
+
+            // Reduce portal cooldown timers
+            if (state.ball.portalCooldown > 0) {
+                state.ball.portalCooldown--;
+            }
+
+            const substeps = 4;
+            const stepDt = 1.0 / substeps;
+
+            for (let step = 0; step < substeps; step++) {
+                // Apply Gravity force
+                state.ball.vy += state.gravity * stepDt;
+
+                // Wind Factor: Cut global/fan wind drag forces in half if heavy laminated paper upgrade is owned
+                const windSuppression = state.upgrades.heavyPaper ? 0.5 : 1.0;
+
+                // Apply Global Level Winds
+                state.ball.vx += (state.activeLevel.wind * 0.045) * windSuppression * stepDt;
+
+                // Apply dynamic overlapping Fan and Vortex currents
+                state.activeLevel.obstacles.forEach(obs => {
+                    if (obs.type === 'fan') {
+                        if (state.ball.x >= obs.x && state.ball.x <= obs.x + obs.w &&
+                            state.ball.y >= obs.y && state.ball.y <= obs.y + obs.h) {
+                            state.ball.vx += (obs.fx * 0.08) * windSuppression * stepDt;
+                            state.ball.vy += (obs.fy * 0.08) * windSuppression * stepDt;
+                            if (Math.random() < 0.15) {
+                                sfx.play('fan');
+                            }
+                        }
+                    } else if (obs.type === 'vortex') {
+                        // Attraction and Repulsion math
+                        const centerVx = obs.x + (obs.w / 2);
+                        const centerVy = obs.y + (obs.h / 2);
+                        const rad = obs.w / 2;
+                        const dist = getDistance(state.ball.x, state.ball.y, centerVx, centerVy);
+                        if (dist < rad) {
+                            const angle = Math.atan2(centerVy - state.ball.y, centerVx - state.ball.x);
+                            const strength = (obs.force || 1.5) * (1 - dist / rad);
+                            state.ball.vx += Math.cos(angle) * strength * 0.12 * windSuppression * stepDt;
+                            state.ball.vy += Math.sin(angle) * strength * 0.12 * windSuppression * stepDt;
+                        }
+                    }
+                });
+
+                // Apply continuous air resistance drag forces
+                state.ball.vx *= Math.pow(state.airResistance, stepDt);
+                state.ball.vy *= Math.pow(state.airResistance, stepDt);
+
+                // Displace positions by updated vectors
+                state.ball.x += state.ball.vx * stepDt;
+                state.ball.y += state.ball.vy * stepDt;
+
+                state.ball.rotation += state.ball.angularVelocity * stepDt;
+                state.ball.angularVelocity *= Math.pow(0.99, stepDt);
+
+                // --- Collision checks with Obstacles ---
+                state.activeLevel.obstacles.forEach(obs => {
+                    if (obs.type === 'fan' || obs.type === 'vortex') return; 
+
+                    // Paired Portal Collision Trigger
+                    if (obs.type === 'portal') {
+                        if (state.ball.portalCooldown === 0) {
+                            const dist = getDistance(state.ball.x, state.ball.y, obs.x + 20, obs.y + 20);
+                            if (dist < state.ball.radius + 15) {
+                                // Warp ball instantly to target output point coordinates
+                                state.ball.x = obs.targetX;
+                                state.ball.y = obs.targetY;
+                                state.ball.portalCooldown = 40; // avoid instant double warps
+                                sfx.play('portal');
+                            }
+                        }
+                        return;
+                    }
+
+                    // Dynamic pendulum bob spherical collision
+                    if (obs.type === 'pendulum') {
+                        const theta = obs.currentAngle || 0;
+                        const bobX = obs.x + 20 + Math.sin(theta) * obs.length;
+                        const bobY = obs.y + Math.cos(theta) * obs.length;
+                        const distToBob = getDistance(state.ball.x, state.ball.y, bobX, bobY);
+                        const radiusSum = state.ball.radius + obs.radius;
+
+                        if (distToBob < radiusSum) {
+                            const overlap = radiusSum - distToBob;
+                            const normalX = distToBob > 0 ? (state.ball.x - bobX) / distToBob : 0;
+                            const normalY = distToBob > 0 ? (state.ball.y - bobY) / distToBob : -1;
+
+                            state.ball.x += normalX * overlap;
+                            state.ball.y += normalY * overlap;
+
+                            // Rigid circular rebound reflection
+                            let dot = state.ball.vx * normalX + state.ball.vy * normalY;
+                            if (dot < 0) {
+                                state.ball.vx = (state.ball.vx - 2 * dot * normalX) * state.bounceElasticity;
+                                state.ball.vy = (state.ball.vy - 2 * dot * normalY) * state.bounceElasticity;
+                            }
+
+                            sfx.play('bounce');
+                            state.ball.bounceCount++;
+                        }
+                        return;
+                    }
+
+                    // Box dimensions collision
+                    const closestX = Math.max(obs.x, Math.min(state.ball.x, obs.x + obs.w));
+                    const closestY = Math.max(obs.y, Math.min(state.ball.y, obs.y + obs.h));
+                    const distance = getDistance(state.ball.x, state.ball.y, closestX, closestY);
+
+                    if (distance < state.ball.radius) {
+                        const overlap = state.ball.radius - distance;
+                        const normalX = distance > 0 ? (state.ball.x - closestX) / distance : 0;
+                        const normalY = distance > 0 ? (state.ball.y - closestY) / distance : -1;
+
+                        state.ball.x += normalX * overlap;
+                        state.ball.y += normalY * overlap;
+
+                        if (Math.abs(normalX) > Math.abs(normalY)) {
+                            state.ball.vx = -state.ball.vx * state.bounceElasticity;
+                        } else {
+                            state.ball.vy = -state.ball.vy * state.bounceElasticity;
+                            state.ball.vx *= 0.95;
+                        }
+
+                        if (obs.type === 'spring') {
+                            // If Super Springs perk is unlocked, give a further 35% bounce scale
+                            const springPowerPerk = state.upgrades.superSprings ? 1.35 : 1.0;
+                            const multiplier = (obs.k || 1.4) * springPowerPerk;
+                            
+                            state.ball.vy = -Math.abs(state.ball.vy) * multiplier - 3.8; 
+                            state.ball.vx *= 1.15;
+                            state.ball.angularVelocity = (state.ball.vx > 0 ? 1 : -1) * (Math.abs(state.ball.vy) * 0.1);
+
+                            sfx.play('bounce_heavy');
+                            triggerBossComment(bossDialogues.hitSpring);
+                        } else {
+                            sfx.play('bounce');
+                            state.ball.bounceCount++;
+                            if (state.ball.bounceCount % 3 === 0) {
+                                triggerBossComment(bossDialogues.hitWall);
+                            }
+                        }
+                    }
+                });
+
+                // Boundary checking with floor (600 is baseline virtual layout height boundary)
+                if (state.ball.y + state.ball.radius > 600) {
+                    state.ball.y = 600 - state.ball.radius;
+                    state.ball.vy = -state.ball.vy * (state.bounceElasticity * 0.5);
+                    state.ball.vx *= 0.8;
+                    state.ball.angularVelocity *= 0.5;
+
+                    if (Math.abs(state.ball.vy) < 0.8) {
+                        state.ball.vy = 0;
+                    }
+                    if (Math.abs(state.ball.vx) < 0.15) {
+                        state.ball.isDead = true;
+                    }
+                }
+
+                // Check goal recycling bin basket landing
+                const binX = state.activeLevel.bin.x;
+                const binY = state.activeLevel.bin.y;
+                
+                // If Big Basket perk is active, expand goal basket target range
+                const basketSizeMultiplier = state.upgrades.bigBasket ? 1.25 : 1.0;
+                const binW = 75 * basketSizeMultiplier;
+                const binH = 80;
+
+                if (state.ball.x > binX && state.ball.x < binX + binW &&
+                    state.ball.y + state.ball.radius > binY && state.ball.y - state.ball.radius < binY + 15) {
+                    
+                    if (state.ball.vy > 0) { 
+                        triggerSuccessLanding();
+                        return;
+                    }
+                }
+
+                // Collide with the trash bin outer edges
+                const binLeftClosestX = Math.max(binX, Math.min(state.ball.x, binX + 5));
+                const binLeftClosestY = Math.max(binY, Math.min(state.ball.y, binY + binH));
+                const distBinLeft = getDistance(state.ball.x, state.ball.y, binLeftClosestX, binLeftClosestY);
+
+                if (distBinLeft < state.ball.radius) {
+                    state.ball.x += ((state.ball.x - binLeftClosestX) / distBinLeft) * (state.ball.radius - distBinLeft);
+                    state.ball.vx = -state.ball.vx * state.bounceElasticity;
+                    sfx.play('bounce');
+                }
+
+                const binRightClosestX = Math.max(binX + binW - 5, Math.min(state.ball.x, binX + binW));
+                const binRightClosestY = Math.max(binY, Math.min(state.ball.y, binY + binH));
+                const distBinRight = getDistance(state.ball.x, state.ball.y, binRightClosestX, binRightClosestY);
+
+                if (distBinRight < state.ball.radius) {
+                    state.ball.x += ((state.ball.x - binRightClosestX) / distBinRight) * (state.ball.radius - distBinRight);
+                    state.ball.vx = -state.ball.vx * state.bounceElasticity;
+                    sfx.play('bounce');
+                }
+            }
+
+            // AUTO RESPAWN: Reset the ball if it falls out of view or sits stationary on floor
+            const speed = Math.sqrt(state.ball.vx * state.ball.vx + state.ball.vy * state.ball.vy);
+            if (state.ball.y > 585 || state.ball.isDead || (speed < 0.1 && state.ball.y > 350)) {
+                if (!state.respawnTimer) {
+                    state.respawnTimer = setTimeout(() => {
+                        resetBall();
+                        triggerBossComment(bossDialogues.fail);
+                    }, 1200); 
+                }
+            } else {
+                if (speed > 0.1 && state.respawnTimer) {
+                    clearTimeout(state.respawnTimer);
+                    state.respawnTimer = null;
+                }
+            }
+        }
+
+        function triggerSuccessLanding() {
+            if (state.respawnTimer) {
+                clearTimeout(state.respawnTimer);
+                state.respawnTimer = null;
+            }
+            state.ball.isThrown = false;
+            state.ball.isDead = true;
+            sfx.play('win');
+
+            // Save high scores / Points balance
+            const baseBonus = 1200;
+            const parAdjustment = Math.max(0, state.activeLevel.par - state.attempts) * 450;
+            const levelPoints = baseBonus + parAdjustment;
+
+            state.totalScore += levelPoints;
+            globalScoreText.innerText = state.totalScore.toLocaleString();
+            const mobileBadge = document.getElementById("mobileScoreBadge");
+            if (mobileBadge) mobileBadge.innerText = `${state.totalScore.toLocaleString()} pts`;
+
+            // Populate Victory layout variables
+            victoryTitle.innerText = state.attempts <= state.activeLevel.par ? "Spectacular Shot!" : "Good Work!";
+            victoryFeedback.innerText = `Mr. Henderson reaction: "${bossDialogues.win[Math.floor(Math.random() * bossDialogues.win.length)]}"`;
+            victoryPar.innerText = state.activeLevel.par;
+            victoryShots.innerText = state.attempts;
+            victoryScore.innerText = `+${levelPoints.toLocaleString()}`;
+
+            // Show victory UI Overlay
+            modalVictory.classList.remove('hidden');
+            triggerBossComment(bossDialogues.win);
+            saveStateToLocal();
+        }
+
+        // --- Active Rendering Engine ---
+        function gameLoop(timestamp) {
+            if (state.activeLevel) {
+                state.activeLevel.obstacles.forEach(obs => {
+                    if (obs.type === 'moving') {
+                        obs.currentOffset += obs.speedY;
+                        if (Math.abs(obs.currentOffset) >= obs.limitY) {
+                            obs.speedY = -obs.speedY;
+                        }
+                        obs.y += obs.speedY;
+                    } else if (obs.type === 'pendulum') {
+                        // Smooth mathematical sinusoidal oscillator movement for swinging lamp
+                        const timeCoeff = timestamp * (obs.speed || 0.04);
+                        obs.currentAngle = Math.sin(timeCoeff) * (obs.maxAngle || 1.0);
+                    }
+                });
+            }
+
+            updatePhysics();
+            drawBoard();
+
+            if (isMouseOverCanvas) {
+                drawCustomCursor();
+            }
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Canvas Drawing Routines with virtual coordinate viewport translations
+        function drawBoard() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // 1. Fill full screen thematic background
+            ctx.fillStyle = state.activeTheme.bg;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // 2. Translate coordinates to virtual scaling camera projection
+            ctx.save();
+            ctx.translate(state.offsetX, state.offsetY);
+            ctx.scale(state.zoom, state.zoom);
+
+            // Draw a blueprint border showing boundaries of design canvas workspace
+            ctx.strokeStyle = "rgba(139, 92, 246, 0.2)";
+            ctx.lineWidth = 1;
+            ctx.strokeRect(0, 0, 1000, 600);
+
+            // 3. Draw architect gridlines matching virtual camera scale
+            ctx.strokeStyle = state.activeTheme.grid;
+            ctx.lineWidth = 1;
+            for (let x = 0; x <= 1000; x += state.gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, 600);
+                ctx.stroke();
+            }
+            for (let y = 0; y <= 600; y += state.gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(1000, y);
+                ctx.stroke();
+            }
+
+            if (!state.activeLevel) {
+                ctx.restore();
+                return;
+            }
+
+            updateAndDrawWindParticles();
+
+            // 4. Draw placed obstacles
+            state.activeLevel.obstacles.forEach(obs => {
+                const isSelected = state.selectedObstacle && state.selectedObstacle.id === obs.id;
+
+                if (obs.type === 'solid') {
+                    ctx.fillStyle = obs.color || "#475569";
+                    ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
+                    ctx.strokeStyle = "rgba(255, 255, 255, 0.15)";
+                    ctx.lineWidth = 1.5;
+                    ctx.strokeRect(obs.x, obs.y, obs.w, obs.h);
+                    ctx.fillStyle = "rgba(0, 0, 0, 0.15)";
+                    ctx.fillRect(obs.x, obs.y + obs.h - 8, obs.w, 8);
+                } 
+                else if (obs.type === 'spring') {
+                    ctx.fillStyle = "#334155";
+                    ctx.fillRect(obs.x, obs.y + 12, obs.w, obs.h - 12);
+                    
+                    ctx.fillStyle = "#10b981";
+                    ctx.fillRect(obs.x, obs.y, obs.w, 12);
+                    
+                    ctx.strokeStyle = "#ffffff";
+                    ctx.lineWidth = 1.5;
+                    ctx.beginPath();
+                    for (let i = 8; i < obs.w; i += 16) {
+                        ctx.moveTo(obs.x + i, obs.y + 2);
+                        ctx.lineTo(obs.x + i + 8, obs.y + 10);
+                    }
+                    ctx.stroke();
+                } 
+                else if (obs.type === 'fan') {
+                    ctx.fillStyle = "rgba(14, 165, 233, 0.04)";
+                    ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
+                    ctx.strokeStyle = "rgba(14, 165, 233, 0.15)";
+                    ctx.lineWidth = 1;
+                    ctx.setLineDash([4, 4]);
+                    ctx.strokeRect(obs.x, obs.y, obs.w, obs.h);
+                    ctx.setLineDash([]);
+                    ctx.fillStyle = "#1e293b";
+                    ctx.fillRect(obs.x + (obs.w / 2) - 16, obs.y + obs.h - 14, 32, 14);
+
+                    const centerFanX = obs.x + (obs.w / 2);
+                    const centerFanY = obs.y + obs.h - 7;
+                    const rotationSpeed = Date.now() * 0.02;
+
+                    ctx.strokeStyle = "#38bdf8";
+                    ctx.lineWidth = 1.5;
+                    ctx.beginPath();
+                    for (let angle = 0; angle < Math.PI * 2; angle += Math.PI / 3) {
+                        ctx.moveTo(centerFanX, centerFanY);
+                        ctx.lineTo(centerFanX + Math.cos(angle + rotationSpeed) * 10, centerFanY + Math.sin(angle + rotationSpeed) * 10);
+                    }
+                    ctx.stroke();
+                } 
+                else if (obs.type === 'moving') {
+                    ctx.fillStyle = obs.color || "#6366f1";
+                    ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
+                    ctx.strokeStyle = "rgba(255, 255, 255, 0.18)";
+                    ctx.lineWidth = 1.5;
+                    ctx.strokeRect(obs.x, obs.y, obs.w, obs.h);
+                    ctx.fillStyle = "rgba(255, 255, 255, 0.3)";
+                    ctx.beginPath();
+                    ctx.moveTo(obs.x + (obs.w / 2), obs.y + 6);
+                    ctx.lineTo(obs.x + (obs.w / 2) - 8, obs.y + 14);
+                    ctx.lineTo(obs.x + (obs.w / 2) + 8, obs.y + 14);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    ctx.beginPath();
+                    ctx.moveTo(obs.x + (obs.w / 2), obs.y + obs.h - 6);
+                    ctx.lineTo(obs.x + (obs.w / 2) - 8, obs.y + obs.h - 14);
+                    ctx.lineTo(obs.x + (obs.w / 2) + 8, obs.y + obs.h - 14);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+                else if (obs.type === 'pendulum') {
+                    const theta = obs.currentAngle || 0;
+                    const startX = obs.x + 20;
+                    const startY = obs.y + 20;
+                    const bobX = startX + Math.sin(theta) * obs.length;
+                    const bobY = startY + Math.cos(theta) * obs.length;
+
+                    ctx.strokeStyle = "rgba(244, 63, 94, 0.4)";
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(startX, startY);
+                    ctx.lineTo(bobX, bobY);
+                    ctx.stroke();
+
+                    ctx.fillStyle = "#fda4af";
+                    ctx.beginPath();
+                    ctx.arc(startX, startY, 5, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.fillStyle = obs.color || "#f43f5e";
+                    ctx.beginPath();
+                    ctx.arc(bobX, bobY, obs.radius || 30, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.strokeStyle = "rgba(255, 255, 255, 0.2)";
+                    ctx.lineWidth = 1.5;
+                    ctx.stroke();
+                }
+                else if (obs.type === 'portal') {
+                    const pulse = Math.sin(Date.now() * 0.01) * 3;
+                    ctx.strokeStyle = "#3b82f6";
+                    ctx.lineWidth = 4;
+                    ctx.beginPath();
+                    ctx.arc(obs.x + 20, obs.y + 20, 20 + pulse, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.fillStyle = "rgba(59, 130, 246, 0.15)";
+                    ctx.fill();
+
+                    ctx.strokeStyle = "#f97316";
+                    ctx.lineWidth = 4;
+                    ctx.beginPath();
+                    ctx.arc(obs.targetX, obs.targetY, 20 + pulse, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.fillStyle = "rgba(249, 115, 22, 0.15)";
+                    ctx.fill();
+
+                    if (state.currentMode === 'edit') {
+                        ctx.strokeStyle = "rgba(139, 92, 246, 0.25)";
+                        ctx.lineWidth = 1;
+                        ctx.setLineDash([3, 5]);
+                        ctx.beginPath();
+                        ctx.moveTo(obs.x + 20, obs.y + 20);
+                        ctx.lineTo(obs.targetX, obs.targetY);
+                        ctx.stroke();
+                        ctx.setLineDash([]);
+                    }
+                }
+                else if (obs.type === 'vortex') {
+                    const rotation = (Date.now() * 0.003) % (Math.PI * 2);
+                    const isAttract = obs.force > 0;
+                    ctx.strokeStyle = isAttract ? "rgba(234, 179, 8, 0.3)" : "rgba(239, 68, 68, 0.3)";
+                    ctx.lineWidth = 2;
+                    ctx.save();
+                    ctx.translate(obs.x + (obs.w / 2), obs.y + (obs.h / 2));
+                    ctx.rotate(rotation);
+                    for (let i = 0; i < 3; i++) {
+                        ctx.beginPath();
+                        ctx.arc(0, 0, (obs.w / 2) * (1 - i * 0.3), 0, Math.PI * 1.5, false);
+                        ctx.stroke();
+                    }
+                    ctx.restore();
+
+                    ctx.fillStyle = isAttract ? "#eab308" : "#ef4444";
+                    ctx.beginPath();
+                    ctx.arc(obs.x + (obs.w / 2), obs.y + (obs.h / 2), 6, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                if (isSelected) {
+                    ctx.strokeStyle = "#f59e0b";
+                    ctx.lineWidth = 2.5;
+                    ctx.strokeRect(obs.x - 3, obs.y - 3, obs.w + 6, obs.h + 6);
+
+                    ctx.fillStyle = "#fbbf24";
+                    ctx.beginPath();
+                    ctx.arc(obs.x + obs.w, obs.y + obs.h, 6, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.strokeStyle = "#121318";
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+
+                    if (obs.type === 'portal') {
+                        ctx.fillStyle = "#f97316";
+                        ctx.beginPath();
+                        ctx.arc(obs.targetX, obs.targetY, 8, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.strokeStyle = "#ffffff";
+                        ctx.lineWidth = 1.5;
+                        ctx.stroke();
+                    }
+                }
+            });
+
+            // 5. Draw Goal customizable target (Classic recycling basket, Basketball Hoop, Royal Toilet)
+            const bin = state.activeLevel.bin;
+            const basketSizeMultiplier = state.upgrades.bigBasket ? 1.25 : 1.0;
+            const binW = 75 * basketSizeMultiplier;
+            const binH = 80;
+
+            if (state.binTheme === 'classic') {
+                ctx.fillStyle = "#1e293b";
+                ctx.fillRect(bin.x, bin.y, binW, 14);
+                ctx.fillStyle = "#334155";
+                ctx.fillRect(bin.x, bin.y + 14, binW, binH - 14);
+
+                ctx.strokeStyle = "rgba(255, 255, 255, 0.08)";
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                for (let offsetX = 10; offsetX < binW; offsetX += 10) {
+                    ctx.moveTo(bin.x + offsetX, bin.y + 14);
+                    ctx.lineTo(bin.x + offsetX, bin.y + binH);
+                }
+                for (let offsetY = 20; offsetY < binH; offsetY += 10) {
+                    ctx.moveTo(bin.x, bin.y + offsetY);
+                    ctx.lineTo(bin.x + binW, bin.y + offsetY);
+                }
+                ctx.stroke();
+
+                ctx.fillStyle = "#475569";
+                ctx.fillRect(bin.x - 4, bin.y, binW + 8, 4);
+            } 
+            else if (state.binTheme === 'basketball') {
+                const boardW = binW + 20;
+                const boardH = 50;
+                const boardX = bin.x + binW - 5;
+                const boardY = bin.y - 25;
+
+                ctx.fillStyle = "rgba(255, 255, 255, 0.15)";
+                ctx.fillRect(boardX, boardY, 12, boardH);
+                ctx.strokeStyle = "#ffffff";
+                ctx.lineWidth = 2.5;
+                ctx.strokeRect(boardX, boardY, 12, boardH);
+                
+                ctx.strokeStyle = "#ea580c";
+                ctx.lineWidth = 1.5;
+                ctx.strokeRect(boardX + 1, boardY + 15, 10, 20);
+
+                ctx.fillStyle = "#f97316";
+                ctx.fillRect(bin.x - 3, bin.y, binW + 3, 5);
+
+                ctx.strokeStyle = "rgba(226, 232, 240, 0.75)";
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                for (let i = 0; i <= binW; i += 12) {
+                    ctx.moveTo(bin.x + i, bin.y + 5);
+                    ctx.lineTo(bin.x + i + 6, bin.y + 35);
+                    ctx.lineTo(bin.x + i + 12, bin.y + 5);
+                }
+                ctx.stroke();
+            } 
+            else if (state.binTheme === 'toilet') {
+                const toiletY = bin.y + 15;
+                const bowlH = binH - 15;
+
+                ctx.fillStyle = "#f8fafc";
+                ctx.fillRect(bin.x + binW - 18, bin.y - 12, 18, bowlH - 5);
+                ctx.strokeStyle = "#cbd5e1";
+                ctx.lineWidth = 1.5;
+                ctx.strokeRect(bin.x + binW - 18, bin.y - 12, 18, bowlH - 5);
+
+                ctx.fillStyle = "#94a3b8";
+                ctx.fillRect(bin.x + binW - 12, bin.y - 16, 6, 4);
+
+                ctx.fillStyle = "#f1f5f9";
+                ctx.beginPath();
+                ctx.moveTo(bin.x, toiletY);
+                ctx.bezierCurveTo(bin.x, toiletY + bowlH, bin.x + binW - 20, toiletY + bowlH, bin.x + binW - 20, toiletY);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = "rgba(6, 182, 212, 0.6)";
+                ctx.beginPath();
+                ctx.arc(bin.x + (binW - 20) / 2, toiletY + 8, (binW - 20) / 2.5, 0, Math.PI, false);
+                ctx.fill();
+
+                ctx.fillStyle = "#cbd5e1";
+                ctx.fillRect(bin.x - 4, toiletY - 4, binW - 16, 4);
+            }
+
+            if (state.selectedObstacle && state.selectedObstacle.id === 'bin') {
+                ctx.strokeStyle = "#fbbf24";
+                ctx.lineWidth = 2;
+                ctx.strokeRect(bin.x - 8, bin.y - 4, binW + 16, binH + 8);
+            }
+
+            // 6. Draw launchpad spawn location
+            const spawn = state.activeLevel.spawn;
+            ctx.fillStyle = "rgba(139, 92, 246, 0.25)";
+            ctx.beginPath();
+            ctx.arc(spawn.x, spawn.y, 16, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = "#8b5cf6";
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            if (state.selectedObstacle && state.selectedObstacle.id === 'spawn') {
+                ctx.strokeStyle = "#fbbf24";
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(spawn.x, spawn.y, 22, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+
+            // 7. Predict & Draw trajectory prediction sight lines
+            if (state.isDragging && !state.ball.isThrown) {
+                drawTargetingTrajectory();
+            }
+
+            // 8. Draw physical paper ball
+            if (!state.ball.isDead) {
+                ctx.save();
+                ctx.translate(state.ball.x, state.ball.y);
+                ctx.rotate(state.ball.rotation);
+
+                ctx.shadowColor = state.activeSkin.shadow || "rgba(0, 0, 0, 0.35)";
+                ctx.shadowBlur = 8;
+                ctx.shadowOffsetY = 4;
+
+                ctx.fillStyle = state.activeSkin.color || "#ffffff";
+                ctx.beginPath();
+                ctx.arc(0, 0, state.ball.radius, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.shadowColor = "transparent";
+                ctx.strokeStyle = state.activeSkin.secondary || "#94a3b8";
+                ctx.lineWidth = 1.2;
+                ctx.beginPath();
+                
+                ctx.moveTo(-state.ball.radius * 0.6, -state.ball.radius * 0.2);
+                ctx.lineTo(0, state.ball.radius * 0.4);
+                ctx.lineTo(state.ball.radius * 0.5, -state.ball.radius * 0.3);
+
+                ctx.moveTo(-state.ball.radius * 0.1, -state.ball.radius * 0.6);
+                ctx.lineTo(state.ball.radius * 0.4, 0);
+                ctx.lineTo(-state.ball.radius * 0.5, state.ball.radius * 0.5);
+                ctx.stroke();
+
+                ctx.restore();
+            }
+
+            // Restore canvas matrix transformation context
+            ctx.restore();
+        }
+
+        // Draw dynamic trajectory prediction path on canvas
+        function drawTargetingTrajectory() {
+            const launch = calculateLaunchVelocity();
+            if (Math.abs(launch.vx) < 0.2 && Math.abs(launch.vy) < 0.2) return;
+
+            // Apply ball speed multiplier to predictive trajectory calculations as well
+            let simX = state.activeLevel.spawn.x;
+            let simY = state.activeLevel.spawn.y;
+            let simVx = launch.vx * state.ballSpeedMultiplier;
+            let simVy = launch.vy * state.ballSpeedMultiplier;
+
+            ctx.strokeStyle = "#10b981"; 
+            ctx.lineWidth = 3;
+            ctx.setLineDash([5, 6]);
+            ctx.beginPath();
+            ctx.moveTo(simX, simY);
+
+            // Extended Target Line Upgrade: Increase physics projection steps from 150 to 250
+            const maxSimSteps = state.upgrades.longAim ? 250 : 150; 
+            const simDt = 0.25;
+
+            // Heavy windproof paper perk: Wind acts with 50% strength on simulated trajectories
+            const windSuppression = state.upgrades.heavyPaper ? 0.5 : 1.0;
+
+            for (let i = 0; i < maxSimSteps; i++) {
+                simVy += state.gravity * simDt;
+                simVx += (state.activeLevel.wind * 0.045) * windSuppression * simDt;
+
+                state.activeLevel.obstacles.forEach(obs => {
+                    if (obs.type === 'fan') {
+                        if (simX >= obs.x && simX <= obs.x + obs.w &&
+                            simY >= obs.y && simY <= obs.y + obs.h) {
+                            simVx += (obs.fx * 0.08) * windSuppression * simDt;
+                            simVy += (obs.fy * 0.08) * windSuppression * simDt;
+                        }
+                    } else if (obs.type === 'vortex') {
+                        const centerVx = obs.x + (obs.w / 2);
+                        const centerVy = obs.y + (obs.h / 2);
+                        const rad = obs.w / 2;
+                        const dist = getDistance(simX, simY, centerVx, centerVy);
+                        if (dist < rad) {
+                            const angle = Math.atan2(centerVy - simY, centerVx - simX);
+                            const strength = (obs.force || 1.5) * (1 - dist / rad);
+                            simVx += Math.cos(angle) * strength * 0.12 * windSuppression * simDt;
+                            simVy += Math.sin(angle) * strength * 0.12 * windSuppression * simDt;
+                        }
+                    }
+                });
+
+                simVx *= Math.pow(state.airResistance, simDt);
+                simVy *= Math.pow(state.airResistance, stepDtValue(simDt));
+
+                simX += simVx * simDt;
+                simY += simVy * simDt;
+
+                ctx.lineTo(simX, simY);
+
+                let collidesWithSolid = false;
+                for (let k = 0; k < state.activeLevel.obstacles.length; k++) {
+                    const obs = state.activeLevel.obstacles[k];
+                    if (obs.type !== 'fan' && obs.type !== 'vortex' && obs.type !== 'portal') {
+                        if (simX >= obs.x && simX <= obs.x + obs.w &&
+                            simY >= obs.y && simY <= obs.y + obs.h) {
+                            collidesWithSolid = true;
+                            break;
+                        }
+                    }
+                }
+
+                if (collidesWithSolid || simY > 600) {
+                    break;
+                }
+            }
+            ctx.stroke();
+            ctx.setLineDash([]); 
+        }
+
+        function stepDtValue(val) {
+            return isNaN(val) ? 0.25 : val;
+        }
+
+        // Dynamic flowing visual particles logic representing wind
+        function updateAndDrawWindParticles() {
+            const activeWindPower = state.activeLevel.wind;
+            const windDir = Math.sign(activeWindPower);
+
+            if (windDir !== 0 && particles.length < 35 && Math.random() < 0.2) {
+                particles.push({
+                    x: windDir > 0 ? 0 : 1000,
+                    y: Math.random() * 600,
+                    vx: activeWindPower * (1.2 + Math.random() * 0.6),
+                    vy: (Math.random() - 0.5) * 0.4,
+                    life: 0
+                });
+            }
+
+            ctx.strokeStyle = "rgba(56, 189, 248, 0.25)";
+            ctx.lineWidth = 1.2;
+
+            particles.forEach((p, idx) => {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.life += 1;
+
+                ctx.beginPath();
+                ctx.moveTo(p.x, p.y);
+                ctx.lineTo(p.x - p.vx * 2.5, p.y - p.vy * 2.5);
+                ctx.stroke();
+
+                if (p.x < -50 || p.x > 1050 || p.life > 180) {
+                    particles.splice(idx, 1);
+                }
+            });
+        }
+
+        // --- DRAW NEW CUSTOM HIGH-VISIBILITY CURSOR ---
+        function drawCustomCursor() {
+            // Transform cursor drawing position matching camera scales
+            ctx.save();
+            ctx.translate(state.offsetX, state.offsetY);
+            ctx.scale(state.zoom, state.zoom);
+
+            ctx.translate(mouseX, mouseY);
+
+            // 1. Black outer shadow ring for maximum contrast against any color
+            ctx.strokeStyle = "#121318";
+            ctx.lineWidth = 5.0;
+            ctx.beginPath();
+            ctx.arc(0, 0, 16, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // 2. Neon Cyan inner outline ring
+            ctx.strokeStyle = "#0ea5e9";
+            ctx.lineWidth = 2.0;
+            ctx.beginPath();
+            ctx.arc(0, 0, 16, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // 3. Central bright neon Goldenrod crosshair reticle
+            ctx.fillStyle = "#fbbf24";
+            ctx.beginPath();
+            ctx.arc(0, 0, 4, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = "#fbbf24";
+            ctx.lineWidth = 2.0;
+            
+            ctx.beginPath();
+            ctx.moveTo(-22, 0);
+            ctx.lineTo(-12, 0);
+            ctx.moveTo(12, 0);
+            ctx.lineTo(22, 0);
+            ctx.moveTo(0, -22);
+            ctx.lineTo(0, -12);
+            ctx.moveTo(0, 12);
+            ctx.lineTo(0, 22);
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        // Trigger loading system on page start
+        window.onload = function() {
+            initApp();
+        }
+    </script>
+</body>
+</html>
