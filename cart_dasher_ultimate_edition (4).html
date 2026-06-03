@@ -1,0 +1,3305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cart Dasher: Ultimate Edition & Level Editor</title>
+    <!-- Tailwind CSS for modern glassmorphic styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts for arcade typographic polish -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Lexend+Deca:wght@300;400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Lexend Deca', sans-serif;
+            background-color: #030712;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        .retro-title {
+            font-family: 'Fredoka One', cursive;
+        }
+        canvas {
+            image-rendering: pixelated;
+        }
+        /* Pulse effects for crucial UI points */
+        @keyframes subtle-pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.03); }
+        }
+        .pulse-btn {
+            animation: subtle-pulse 2.5s infinite ease-in-out;
+        }
+        /* Golden Hour Glow */
+        @keyframes golden-pulse {
+            0%, 100% { box-shadow: 0 0 8px #f59e0b, inset 0 0 10px rgba(245, 158, 11, 0.3); }
+            50% { box-shadow: 0 0 20px #fbbf24, inset 0 0 20px rgba(251, 191, 36, 0.6); }
+        }
+        .golden-active {
+            animation: golden-pulse 1.5s infinite ease-in-out;
+            border-color: #fbbf24 !important;
+        }
+        /* Custom scrollbars for menus */
+        .custom-scroll::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: #111827;
+            border-radius: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #374151;
+            border-radius: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb:hover {
+            background: #4b5563;
+        }
+    </style>
+</head>
+<body class="min-h-screen w-screen flex flex-col justify-between p-2 md:p-3 text-white bg-slate-950 overflow-y-auto overflow-x-hidden">
+
+    <!-- TOP HUD BAR -->
+    <header class="w-full max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2 bg-slate-900/90 backdrop-blur-md p-3 rounded-2xl border border-slate-800/80 shadow-2xl z-10">
+        <div class="flex items-center gap-3">
+            <span class="text-3xl md:text-4xl animate-bounce" id="hud-cart-emoji">🛒</span>
+            <div>
+                <h1 class="retro-title text-base md:text-lg tracking-wide text-amber-400">
+                    CART DASHER <span class="text-[10px] text-slate-400 font-bold px-1.5 py-0.5 bg-slate-800 rounded border border-slate-700 ml-1">ULTIMATE</span>
+                </h1>
+                <p class="text-[10px] md:text-xs text-slate-400 font-medium">Aisle <span id="hud-level-num">1</span>: <span id="hud-level-name">The Grocery Aisle</span></p>
+            </div>
+        </div>
+
+        <!-- PROGRESS BAR / MILESTONE -->
+        <div class="flex-1 min-w-[120px] mx-4 hidden md:block" id="hud-progress-container">
+            <div class="flex justify-between text-[10px] text-slate-400 mb-0.5 font-bold">
+                <span id="hud-progress-title">Aisle Progress</span>
+                <span id="hud-distance-percent">0%</span>
+            </div>
+            <div class="w-full bg-slate-950 h-2.5 rounded-full overflow-hidden border border-slate-800">
+                <div id="hud-progress-bar" class="bg-gradient-to-r from-emerald-400 via-teal-400 to-cyan-500 h-full w-0 transition-all duration-100"></div>
+            </div>
+        </div>
+
+        <!-- STATS & CONTROLS -->
+        <div class="flex items-center gap-2 md:gap-3">
+            <!-- Golden Hour Indicator Banner -->
+            <div id="hud-golden-banner" class="hidden bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 text-[10px] font-black px-2 py-1 rounded-lg border border-yellow-300 items-center gap-1 animate-pulse">
+                <span>⏱️</span> <span>RUSH x2!</span>
+            </div>
+            
+            <!-- Score Indicator -->
+            <div class="text-right">
+                <div class="text-[9px] text-slate-500 uppercase tracking-widest font-black">Score</div>
+                <div id="hud-score" class="text-sm md:text-base font-black text-amber-400 font-mono">0000</div>
+            </div>
+            <!-- Wallet Funds -->
+            <div class="text-right bg-slate-950/60 px-2.5 py-1 rounded-xl border border-slate-800/60">
+                <div class="text-[9px] text-emerald-500 uppercase tracking-widest font-black">Cash</div>
+                <div class="text-xs md:text-sm font-black text-emerald-400 flex items-center justify-end gap-1">
+                    <span>$</span><span id="hud-money">0</span>
+                </div>
+            </div>
+            <!-- Health/Integrity Bars -->
+            <div class="text-right">
+                <div class="text-[9px] text-slate-500 uppercase tracking-widest font-black">Cart Integrity</div>
+                <div id="hud-hearts" class="flex gap-0.5 text-xs md:text-sm">
+                    ❤️❤️❤️
+                </div>
+            </div>
+            <!-- Procedural Music Trigger Toggle -->
+            <button onclick="toggleMusic()" id="btn-header-music" class="bg-slate-800 hover:bg-slate-700 active:scale-95 text-sm p-2 rounded-xl border border-slate-700 flex items-center justify-center w-8 h-8 transition-all" title="Toggle Procedural Music (M)">
+                <span id="btn-music-icon">🔇</span>
+            </button>
+            <!-- Action/Pause -->
+            <button onclick="togglePause()" id="btn-header-pause" class="bg-slate-800 hover:bg-slate-700 active:scale-95 text-sm p-2 rounded-xl border border-slate-700 flex items-center justify-center w-8 h-8 transition-all" title="Pause Game (P / Esc)">
+                <span id="btn-pause-icon">⏸️</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- MAIN INTERACTIVE CANVAS VIEWPORT -->
+    <main class="flex-1 min-h-[380px] sm:min-h-[440px] md:min-h-[480px] w-full max-w-6xl mx-auto my-2 relative flex items-center justify-center bg-slate-900 rounded-2xl overflow-hidden border-2 border-slate-800 shadow-2xl" id="main-viewport-frame">
+        
+        <!-- Game & Workspace Canvas -->
+        <canvas id="gameCanvas" class="w-full h-full block bg-slate-950"></canvas>
+
+        <!-- 1. INTRO / WELCOME & UPGRADE BOARD SCREEN -->
+        <div id="screen-start" class="absolute inset-0 bg-slate-950/95 flex flex-col items-center text-center p-4 md:p-6 z-20 overflow-y-auto custom-scroll">
+            <div class="max-w-3xl w-full my-auto py-4">
+                <div class="text-5xl mb-1 animate-bounce" id="hud-cart-emoji">🛒🏁</div>
+                <h2 class="retro-title text-3xl md:text-5xl text-amber-400 mb-1 drop-shadow-[0_4px_12px_rgba(245,158,11,0.3)]">CART DASHER</h2>
+                <p class="text-slate-400 text-xs md:text-sm mb-4 max-w-xl mx-auto">
+                    Dash through 20 handcrafted aisles, bounce on springboards, dodge angry checkout managers, collect groceries under Golden hour multiplier times, and platform high onto scaffolds!
+                </p>
+
+                <!-- GAME MODE TOGGLE -->
+                <div class="flex gap-3 justify-center mb-4">
+                    <button id="tab-play" onclick="switchMainTab('play')" class="bg-amber-500 text-slate-950 font-black px-5 py-2 rounded-xl text-xs uppercase tracking-wide border-2 border-amber-400 transition-all">
+                        🎮 Play 20 Campaign Aisle Runs
+                    </button>
+                    <button id="tab-editor" onclick="switchMainTab('editor')" class="bg-slate-800 hover:bg-slate-700 text-amber-400 font-black px-5 py-2 rounded-xl text-xs uppercase tracking-wide border border-slate-700 transition-all">
+                        🛠️ Open Sandbox Level Editor
+                    </button>
+                </div>
+
+                <!-- CAMPAIGN CONTENT TAB -->
+                <div id="tab-content-play" class="block">
+                    <!-- Upgrades Store Section -->
+                    <div class="bg-slate-900/80 p-3 rounded-2xl border border-slate-800 mb-4 text-left shadow-lg">
+                        <div class="flex justify-between items-center mb-2.5 border-b border-slate-800/80 pb-2">
+                            <h3 class="font-extrabold text-emerald-400 text-xs uppercase tracking-wider flex items-center gap-1.5">🏪 Quality-Of-Life Shop</h3>
+                            <span class="text-xs text-slate-400">Available Gold: <strong class="text-emerald-400">$<span class="shop-wallet">0</span></strong></span>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                            <!-- Speed wheels -->
+                            <div class="bg-slate-950/80 p-2.5 rounded-xl border border-slate-800 flex flex-col justify-between">
+                                <div>
+                                    <h4 class="font-black text-amber-300 flex justify-between">Speedy Wheels <span class="text-[10px] text-slate-500 font-bold" id="shop-lbl-speed">Lvl 0/4</span></h4>
+                                    <p class="text-[10px] text-slate-400 mt-0.5 leading-relaxed">Minor incremental running speed boost bounds.</p>
+                                </div>
+                                <button onclick="buyUpgrade('speed')" id="shop-btn-speed" class="mt-2 w-full bg-emerald-600 hover:bg-emerald-500 text-[10px] text-white py-1 rounded-lg font-bold transition-all">
+                                    Buy ($120)
+                                </button>
+                            </div>
+                            <!-- Double jump -->
+                            <div class="bg-slate-950/80 p-2.5 rounded-xl border border-slate-800 flex flex-col justify-between">
+                                <div>
+                                    <h4 class="font-black text-cyan-300 flex justify-between">Double Jump <span class="text-[10px] text-slate-500 font-bold" id="shop-lbl-doubleJump">Not Owned</span></h4>
+                                    <p class="text-[10px] text-slate-400 mt-0.5 leading-relaxed">Leap twice in the air to scale elevated wood boards.</p>
+                                </div>
+                                <button onclick="buyUpgrade('doubleJump')" id="shop-btn-doubleJump" class="mt-2 w-full bg-emerald-600 hover:bg-emerald-500 text-[10px] text-white py-1 rounded-lg font-bold transition-all">
+                                    Buy ($550)
+                                </button>
+                            </div>
+                            <!-- Heavy Magnet basket -->
+                            <div class="bg-slate-950/80 p-2.5 rounded-xl border border-slate-800 flex flex-col justify-between">
+                                <div>
+                                    <h4 class="font-black text-purple-300 flex justify-between">Heavy Basket (Magnet) <span class="text-[10px] text-slate-500 font-bold" id="shop-lbl-magnet">Lvl 0/3</span></h4>
+                                    <p class="text-[10px] text-slate-400 mt-0.5 leading-relaxed">Increases cart magnetic grocery vacuum range radius.</p>
+                                </div>
+                                <button onclick="buyUpgrade('magnet')" id="shop-btn-magnet" class="mt-2 w-full bg-emerald-600 hover:bg-emerald-500 text-[10px] text-white py-1 rounded-lg font-bold transition-all">
+                                    Buy ($150)
+                                </button>
+                            </div>
+                            <!-- Frame integrity hearts -->
+                            <div class="bg-slate-950/80 p-2.5 rounded-xl border border-slate-800 flex flex-col justify-between">
+                                <div>
+                                    <h4 class="font-black text-red-300 flex justify-between">Extra Frame Integrity <span class="text-[10px] text-slate-500 font-bold" id="shop-lbl-extraHeart">Lvl 0/2</span></h4>
+                                    <p class="text-[10px] text-slate-400 mt-0.5 leading-relaxed">Grants extra startup starting lives per run (+1 each level).</p>
+                                </div>
+                                <button onclick="buyUpgrade('extraHeart')" id="shop-btn-extraHeart" class="mt-2 w-full bg-emerald-600 hover:bg-emerald-500 text-[10px] text-white py-1 rounded-lg font-bold transition-all">
+                                    Buy ($350)
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- LEVEL SELECT LIST -->
+                    <div class="bg-slate-900/80 p-3 rounded-2xl border border-slate-800 mb-4 shadow-lg text-left">
+                        <h3 class="font-extrabold text-amber-400 text-xs uppercase tracking-wider mb-2 flex items-center gap-1.5">🚀 Choose Your Target Grocery Aisle:</h3>
+                        <div id="level-list-container" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-1.5 max-h-[140px] overflow-y-auto custom-scroll p-1">
+                            <!-- Dynamically generated buttons here -->
+                        </div>
+                    </div>
+
+                    <button onclick="startGame()" class="pulse-btn w-full max-w-md bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-white font-extrabold text-sm py-3 px-6 rounded-xl shadow-xl transition-all duration-200 uppercase tracking-widest transform hover:scale-105 active:scale-95">
+                        Start Aisle Run! 🛒
+                    </button>
+                </div>
+
+                <!-- LEVEL EDITOR TAB -->
+                <div id="tab-content-editor" class="hidden">
+                    <div class="bg-slate-900/80 p-4 rounded-2xl border border-slate-800 mb-4 text-left shadow-lg">
+                        <h3 class="font-extrabold text-amber-400 text-xs uppercase tracking-wider mb-2">🔧 Create Your Custom Aisle Platformer!</h3>
+                        <p class="text-[11px] text-slate-400 mb-3 leading-relaxed">
+                            Open the sandbox work grid! Place floating wood boards, springboards, potholes, trash bag blockades, birds, rogue carts, patrol managers, food items, and money chests wherever you like. Run, test, and share custom code packages with your friends.
+                        </p>
+                        
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+                            <div>
+                                <label class="block text-[10px] uppercase font-bold text-slate-400 mb-1">Import Custom Level Code:</label>
+                                <textarea id="input-import-json" placeholder="Paste your custom level JSON string here..." class="w-full h-[65px] bg-slate-950 border border-slate-800 rounded-lg p-2 text-[10px] font-mono text-cyan-400 focus:outline-none focus:border-cyan-500 custom-scroll"></textarea>
+                                <button onclick="triggerImportLevel()" class="mt-1.5 bg-cyan-600 hover:bg-cyan-500 text-white text-[10px] px-3 py-1.5 rounded-lg font-bold transition-all w-full">
+                                    📥 Load Paste Code
+                                </button>
+                            </div>
+                            <div class="flex flex-col justify-between">
+                                <div class="bg-slate-950 p-2 rounded-lg border border-slate-800 text-[10px] text-slate-400">
+                                    <strong class="text-amber-400 font-bold block mb-0.5">Editor Shortcuts:</strong>
+                                    - Left Click: Place active tool entity<br>
+                                    - Right Click / Hold: Erase item under cursor<br>
+                                    - Left Drag: Rapid place blocks
+                                </div>
+                                <button onclick="enterEditorMode()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black py-2 rounded-lg transition-all uppercase tracking-wider text-center flex items-center justify-center gap-1.5 shadow-lg shadow-amber-950/20">
+                                    🛠️ Open Empty Editor Grid
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- KEYBOARD CHEAT-SHEET -->
+                <div class="bg-slate-900/40 p-3 rounded-xl border border-slate-800/80 text-left text-[11px] max-w-xl mx-auto">
+                    <div class="grid grid-cols-2 gap-2 text-slate-400 font-semibold">
+                        <div><span class="bg-slate-800 border border-slate-700 px-1.5 py-0.5 rounded font-mono text-amber-300">D</span> Run Right</div>
+                        <div><span class="bg-slate-800 border border-slate-700 px-1.5 py-0.5 rounded font-mono text-amber-300">A</span> Run Left</div>
+                        <div><span class="bg-slate-800 border border-slate-700 px-2 py-0.5 rounded font-mono text-amber-300">SPACE</span> / <span class="bg-slate-800 border border-slate-700 px-1.5 py-0.5 rounded font-mono text-amber-300">W</span> Jump</div>
+                        <div><span class="bg-slate-800 border border-slate-700 px-1.5 py-0.5 rounded font-mono text-amber-300">P</span> / <span class="bg-slate-800 border border-slate-700 px-1 py-0.5 rounded font-mono text-amber-300">ESC</span> Pause</div>
+                        <div><span class="bg-slate-800 border border-slate-700 px-1 py-0.5 rounded font-mono text-amber-300">M</span> Toggle Music</div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- 2. GAME OVER / DEMOLISHED OVERLAY -->
+        <div id="screen-gameover" class="absolute inset-0 bg-slate-950/95 flex flex-col items-center text-center p-6 z-20 hidden overflow-y-auto custom-scroll">
+            <div class="max-w-md w-full my-auto bg-slate-900 border border-red-500/30 p-6 rounded-2xl shadow-2xl animate-fade-in">
+                <div class="text-5xl mb-2 animate-bounce">💥🚗</div>
+                <h2 class="retro-title text-2xl md:text-3xl text-red-500 mb-1">Cart Frame Fractured!</h2>
+                <p class="text-slate-400 text-xs mb-4">You crashed too many times. Let's make some minor repairs and dash again!</p>
+                
+                <div class="bg-slate-950 p-3 rounded-xl mb-4 flex justify-around border border-slate-800/80 text-xs">
+                    <div>
+                        <div class="text-[10px] text-slate-500 font-bold uppercase">Final Score</div>
+                        <div id="over-score" class="text-lg font-black text-amber-400">0</div>
+                    </div>
+                    <div>
+                        <div class="text-[10px] text-slate-500 font-bold uppercase">Money Collected</div>
+                        <div id="over-money" class="text-lg font-black text-emerald-400">$0</div>
+                    </div>
+                    <div>
+                        <div class="text-[10px] text-slate-500 font-bold uppercase">Aisle Reached</div>
+                        <div id="over-level" class="text-lg font-black text-cyan-400">1</div>
+                    </div>
+                </div>
+
+                <div class="flex flex-col gap-2">
+                    <button id="btn-retry-aisle" onclick="restartLevel()" class="bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-white font-black py-2.5 rounded-xl transition-all transform active:scale-95 uppercase tracking-wide text-xs">
+                        Try Aisle Again
+                    </button>
+                    <button onclick="backToMainMenu()" class="text-slate-400 hover:text-white font-semibold text-xs transition-colors py-1.5">
+                        Quit to Main Menu
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. AISLE COMPLETED / SHOP BREAK SCREEN -->
+        <div id="screen-levelwin" class="absolute inset-0 bg-slate-950/95 flex flex-col items-center text-center p-4 md:p-6 z-20 hidden overflow-y-auto custom-scroll">
+            <div class="max-w-xl w-full my-auto bg-slate-900 border border-emerald-500/30 p-5 rounded-2xl shadow-2xl">
+                <div class="text-5xl mb-1.5">🏁🎉</div>
+                <h2 class="retro-title text-2xl md:text-3xl text-emerald-400 mb-1">Aisle Register Cleared!</h2>
+                <p class="text-slate-300 text-xs mb-4">Outstanding! You successfully navigated to the checkout scanner.</p>
+                
+                <div class="bg-slate-950 p-3 rounded-xl mb-4 flex justify-around border border-slate-800 text-xs">
+                    <div>
+                        <div class="text-[10px] text-slate-500 font-bold uppercase">Current Score</div>
+                        <div id="win-score" class="text-lg font-black text-amber-400">0</div>
+                    </div>
+                    <div>
+                        <div class="text-[10px] text-slate-500 font-bold uppercase">Cash Wallet</div>
+                        <div class="text-lg font-black text-emerald-400">$<span class="shop-wallet">0</span></div>
+                    </div>
+                    <div>
+                        <div class="text-[10px] text-slate-500 font-bold uppercase">Next Aisle</div>
+                        <div id="win-next-level" class="text-lg font-black text-teal-400">2</div>
+                    </div>
+                </div>
+
+                <!-- Mid-Level Upgrades Store -->
+                <div class="bg-slate-950 p-3 rounded-xl border border-slate-800 mb-4 text-left shadow-inner">
+                    <h3 class="font-black text-emerald-400 text-[10px] uppercase tracking-wider mb-2 flex items-center gap-1.5">🏪 Mid-Aisle Quick Upgrades Store:</h3>
+                    <div class="grid grid-cols-2 gap-2 text-[11px]">
+                        <!-- speed wheels -->
+                        <div class="bg-slate-900 p-2 rounded-lg border border-slate-800 flex flex-col justify-between">
+                            <div>
+                                <h4 class="font-black text-amber-300 flex justify-between">Speedy Wheels <span class="mid-lvl-lbl text-[9px] text-slate-500 font-bold" id="mid-lbl-speed">Lvl 0</span></h4>
+                            </div>
+                            <button onclick="buyUpgrade('speed')" id="mid-btn-speed" class="mt-1.5 w-full bg-emerald-600 hover:bg-emerald-500 text-[10px] text-white py-1 rounded font-bold transition-all">
+                                Upgrade ($120)
+                            </button>
+                        </div>
+                        <!-- Double Jump -->
+                        <div class="bg-slate-900 p-2 rounded-lg border border-slate-800 flex flex-col justify-between">
+                            <div>
+                                <h4 class="font-black text-cyan-300 flex justify-between">Double Jump <span class="mid-lvl-lbl text-[9px] text-slate-500 font-bold" id="mid-lbl-doubleJump">None</span></h4>
+                            </div>
+                            <button onclick="buyUpgrade('doubleJump')" id="mid-btn-doubleJump" class="mt-1.5 w-full bg-emerald-600 hover:bg-emerald-500 text-[10px] text-white py-1 rounded font-bold transition-all">
+                                Upgrade ($550)
+                            </button>
+                        </div>
+                        <!-- Magnet basket -->
+                        <div class="bg-slate-900 p-2 rounded-lg border border-slate-800 flex flex-col justify-between">
+                            <div>
+                                <h4 class="font-black text-purple-300 flex justify-between">Heavy Basket <span class="mid-lvl-lbl text-[9px] text-slate-500 font-bold" id="mid-lbl-magnet">Lvl 0</span></h4>
+                            </div>
+                            <button onclick="buyUpgrade('magnet')" id="mid-btn-magnet" class="mt-1.5 w-full bg-emerald-600 hover:bg-emerald-500 text-[10px] text-white py-1 rounded font-bold transition-all">
+                                Upgrade ($150)
+                            </button>
+                        </div>
+                        <!-- Frame Extra hearts -->
+                        <div class="bg-slate-900 p-2 rounded-lg border border-slate-800 flex flex-col justify-between">
+                            <div>
+                                <h4 class="font-black text-red-300 flex justify-between">Frame Integrity <span class="mid-lvl-lbl text-[9px] text-slate-500 font-bold" id="mid-lbl-extraHeart">Lvl 0</span></h4>
+                            </div>
+                            <button onclick="buyUpgrade('extraHeart')" id="mid-btn-extraHeart" class="mt-1.5 w-full bg-emerald-600 hover:bg-emerald-500 text-[10px] text-white py-1 rounded font-bold transition-all">
+                                Upgrade ($350)
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex gap-2.5">
+                    <button id="btn-next-level" onclick="loadNextLevel()" class="flex-1 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-black py-2.5 rounded-xl transition-all transform active:scale-95 uppercase text-xs tracking-wider shadow-lg shadow-emerald-950/50">
+                        Advance to Next Aisle
+                    </button>
+                    <button onclick="backToMainMenu()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold py-2.5 px-4 rounded-xl text-xs uppercase tracking-wider transition-all">
+                        Exit to Menu
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. GRAND VICTORY / CAMPAIGN COMPLETE OVERLAY -->
+        <div id="screen-victory" class="absolute inset-0 bg-slate-950/95 flex flex-col items-center text-center p-6 z-20 hidden overflow-y-auto custom-scroll">
+            <div class="max-w-md w-full my-auto bg-slate-900 border-2 border-amber-400 p-8 rounded-2xl shadow-2xl">
+                <div class="text-6xl mb-3 animate-bounce">🏆🍎🍕🪙</div>
+                <h2 class="retro-title text-2xl md:text-3xl text-yellow-400 mb-2">Grand Champion Master Shopper!</h2>
+                <p class="text-slate-300 text-xs mb-4 leading-relaxed">
+                    Sensational! You successfully conquered all 20 intense campaign shopping aisles, out-platformed rogue carts, out-jumped nesting birds, and optimized your cart setup!
+                </p>
+                
+                <div class="bg-slate-950 p-4 rounded-xl mb-4 border border-slate-800/80 text-xs">
+                    <div class="text-[10px] text-slate-500 font-bold uppercase mb-0.5">Grand Victory High Score</div>
+                    <div id="victory-score" class="text-3xl font-extrabold text-amber-400 font-mono">0</div>
+                </div>
+
+                <button onclick="backToMainMenu()" class="w-full bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-white font-black py-3 px-6 rounded-xl transition-all transform active:scale-95 uppercase text-xs tracking-wide">
+                    Return to Main Dashboard
+                </button>
+            </div>
+        </div>
+
+        <!-- 5. PAUSE WINDOW OVERLAY -->
+        <div id="screen-paused" class="absolute inset-0 bg-slate-950/80 flex flex-col items-center text-center p-6 z-20 hidden overflow-y-auto custom-scroll">
+            <div class="max-w-xs w-full my-auto bg-slate-900 border border-slate-700 p-6 rounded-2xl shadow-2xl">
+                <div class="text-4xl mb-2">⏸️</div>
+                <h2 class="retro-title text-xl text-amber-400 mb-3">Aisle Run Frozen</h2>
+                <div class="flex flex-col gap-2">
+                    <button onclick="togglePause()" class="w-full bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-black py-2 rounded-xl transition-all transform active:scale-95 uppercase text-xs tracking-wide">
+                        Resume Run
+                    </button>
+                    <button onclick="backToMainMenu()" class="w-full text-slate-400 hover:text-white font-semibold py-1.5 text-xs transition-all">
+                        Exit to Menu
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 6. DYNAMIC LEVEL EDITOR CONTROL PANEL -->
+        <div id="editor-ui" class="absolute bottom-3 left-3 right-3 bg-slate-950/95 backdrop-blur-md p-3 rounded-2xl border border-slate-800 shadow-2xl flex flex-wrap gap-2.5 items-center justify-between z-20 hidden text-xs select-none">
+            
+            <!-- TOOL SELECTORS -->
+            <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-[10px] text-slate-400 uppercase font-black tracking-wider border-r border-slate-800 pr-2 mr-1">Tools</span>
+                <button onclick="setEditorTool('platform')" id="tool-platform" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold flex items-center gap-1">🧱 Plat</button>
+                <button onclick="setEditorTool('springboard')" id="tool-springboard" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold flex items-center gap-1">🦘 Spring</button>
+                <button onclick="setEditorTool('pothole')" id="tool-pothole" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold flex items-center gap-1">🕳️ Pot</button>
+                <button onclick="setEditorTool('trash')" id="tool-trash" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold flex items-center gap-1">🗑️ Bag</button>
+                <button onclick="setEditorTool('spill')" id="tool-spill" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold flex items-center gap-1">⚠️ Wet</button>
+                <button onclick="setEditorTool('rogue_cart')" id="tool-rogue_cart" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold flex items-center gap-1">🛒 Cart</button>
+                <button onclick="setEditorTool('bird')" id="tool-bird" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold flex items-center gap-1">🦅 Bird</button>
+                <button onclick="setEditorTool('manager')" id="tool-manager" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold flex items-center gap-1">👨‍💼 Boss</button>
+                <button onclick="setEditorTool('food')" id="tool-food" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold flex items-center gap-1">🍎 Item</button>
+                <button onclick="setEditorTool('chest')" id="tool-chest" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold flex items-center gap-1">📦 Vault</button>
+                <button onclick="setEditorTool('eraser')" id="tool-eraser" class="px-2 py-1 rounded bg-rose-950 hover:bg-rose-900 border border-rose-800 text-[10px] font-bold text-rose-300">❌ Eraser</button>
+            </div>
+
+            <!-- CAMERA SCROLLS & PROPERTIES -->
+            <div class="flex items-center gap-2">
+                <button onclick="moveEditorCamera(-300)" class="bg-slate-800 hover:bg-slate-700 p-1 rounded border border-slate-700 font-bold text-[10px]">◀ Scroll</button>
+                <span id="editor-cam-x" class="text-[10px] font-mono font-black text-amber-400 bg-slate-900 px-1.5 py-0.5 rounded border border-slate-800">X: 0</span>
+                <button onclick="moveEditorCamera(300)" class="bg-slate-800 hover:bg-slate-700 p-1 rounded border border-slate-700 font-bold text-[10px]">Scroll ▶</button>
+            </div>
+
+            <!-- LEVEL UTILITY TRIGGERS -->
+            <div class="flex items-center gap-1.5">
+                <button onclick="testCustomLevel()" class="bg-emerald-600 hover:bg-emerald-500 font-black px-3 py-1.5 rounded-xl text-white shadow-lg transition-all text-[11px]">
+                    ⚡ Test
+                </button>
+                <button onclick="exportCustomLevel()" class="bg-cyan-600 hover:bg-cyan-500 font-bold px-2.5 py-1.5 rounded-xl text-white transition-all text-[11px]">
+                    📋 Export
+                </button>
+                <button onclick="clearEditorGrid()" class="bg-slate-800 hover:bg-slate-700 font-bold px-2.5 py-1.5 rounded-xl text-slate-300 transition-all text-[11px]">
+                    🧹 Clear
+                </button>
+                <button onclick="backToMainMenu()" class="bg-rose-950 hover:bg-rose-900 font-bold px-2.5 py-1.5 rounded-xl text-rose-200 transition-all text-[11px]">
+                    Exit
+                </button>
+            </div>
+        </div>
+
+        <!-- 7. ANNOUNCEMENT FLOATER POPUP -->
+        <div id="gameplay-announcement" class="absolute text-center select-none pointer-events-none transition-all duration-300 transform scale-50 opacity-0 z-10">
+            <h3 id="announcement-text" class="retro-title text-3xl md:text-5xl text-amber-400 drop-shadow-[0_4px_8px_rgba(0,0,0,0.8)]">AISLE 1</h3>
+        </div>
+
+        <!-- SCREEN ALERT TOAST -->
+        <div id="toast-alert" class="absolute top-4 left-1/2 -translate-x-1/2 bg-slate-900/95 border border-amber-500/50 text-amber-300 text-xs px-4 py-2 rounded-xl shadow-2xl flex items-center gap-2 transition-all duration-300 translate-y-[-50px] opacity-0 pointer-events-none z-50">
+            <span id="toast-msg">Custom level exported to clipboard!</span>
+        </div>
+
+    </main>
+
+    <!-- BOTTOM CONTROLS FOOTER -->
+    <footer class="w-full max-w-6xl mx-auto flex justify-between items-center bg-slate-900/40 p-2.5 rounded-2xl border border-slate-900/50 gap-4">
+        <!-- Directional touch targets -->
+        <div class="flex gap-2">
+            <button id="btn-left" class="w-14 h-14 md:w-16 md:h-16 bg-slate-800 hover:bg-slate-700 active:bg-amber-500 text-white active:text-slate-950 rounded-2xl border border-slate-700 active:border-amber-400 flex flex-col items-center justify-center select-none transition-colors active:scale-95 shadow-md">
+                <span class="text-base font-black">A</span>
+                <span class="text-[9px] uppercase font-bold tracking-tight">Left</span>
+            </button>
+            <button id="btn-right" class="w-14 h-14 md:w-16 md:h-16 bg-slate-800 hover:bg-slate-700 active:bg-amber-500 text-white active:text-slate-950 rounded-2xl border border-slate-700 active:border-amber-400 flex flex-col items-center justify-center select-none transition-colors active:scale-95 shadow-md">
+                <span class="text-base font-black">D</span>
+                <span class="text-[9px] uppercase font-bold tracking-tight">Right</span>
+            </button>
+        </div>
+
+        <!-- Mid footer tips banner -->
+        <div class="hidden md:flex text-slate-400 text-[10px] flex-col max-w-md text-center leading-relaxed">
+            <span class="text-amber-400 font-extrabold uppercase text-xs mb-0.5 tracking-wide">🏆 SHOPPING HIGHLIGHTS:</span>
+            <span>Bounce on green **Springboards (`🦘`)** and look out for **Patrolling Managers (`👨‍💼`)**! Collect groceries during Golden Hour for double scoring multipliers!</span>
+        </div>
+
+        <!-- Action Jump trigger -->
+        <div>
+            <button id="btn-jump" class="w-20 h-14 md:w-24 md:h-16 bg-gradient-to-tr from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 active:from-amber-400 active:to-orange-500 text-white active:text-slate-950 rounded-2xl border border-cyan-500/50 active:border-amber-400 flex flex-col items-center justify-center select-none transition-all active:scale-95 shadow-lg shadow-indigo-950/50">
+                <span class="text-sm md:text-base font-black tracking-wide">JUMP</span>
+                <span class="text-[9px] uppercase font-bold">Space / W</span>
+            </button>
+        </div>
+    </footer>
+
+    <script>
+        /* Retro Sound Synthesizer Class (Web Audio API) */
+        class SoundEngine {
+            constructor() {
+                this.ctx = null;
+                this.isPlayingBGM = false;
+                this.musicInterval = null;
+                this.musicBeat = 0;
+            }
+            init() {
+                if (!this.ctx) {
+                    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+            }
+            playCollect() {
+                this.init();
+                if (!this.ctx) return;
+                let now = this.ctx.currentTime;
+                let osc1 = this.ctx.createOscillator();
+                let gain = this.ctx.createGain();
+                osc1.connect(gain);
+                gain.connect(this.ctx.destination);
+                
+                osc1.type = 'triangle';
+                osc1.frequency.setValueAtTime(523.25, now); // C5
+                osc1.frequency.setValueAtTime(659.25, now + 0.08); // E5
+                
+                gain.gain.setValueAtTime(0.12, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+                
+                osc1.start(now);
+                osc1.stop(now + 0.3);
+            }
+            playCoin() {
+                this.init();
+                if (!this.ctx) return;
+                let now = this.ctx.currentTime;
+                let osc = this.ctx.createOscillator();
+                let gain = this.ctx.createGain();
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(987.77, now); // B5
+                osc.frequency.setValueAtTime(1318.51, now + 0.08); // E6
+                
+                gain.gain.setValueAtTime(0.12, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+                
+                osc.start(now);
+                osc.stop(now + 0.35);
+            }
+            playChest() {
+                this.init();
+                if (!this.ctx) return;
+                let now = this.ctx.currentTime;
+                let osc = this.ctx.createOscillator();
+                let gain = this.ctx.createGain();
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(261.63, now); // C4
+                osc.frequency.setValueAtTime(392.00, now + 0.08); // G4
+                osc.frequency.setValueAtTime(523.25, now + 0.16); // C5
+                osc.frequency.setValueAtTime(783.99, now + 0.24); // G5
+                
+                gain.gain.setValueAtTime(0.18, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+                
+                osc.start(now);
+                osc.stop(now + 0.5);
+            }
+            playSpring() {
+                this.init();
+                if (!this.ctx) return;
+                let now = this.ctx.currentTime;
+                let osc = this.ctx.createOscillator();
+                let gain = this.ctx.createGain();
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(200, now);
+                osc.frequency.quadraticRampToValueAtTime(1000, now + 0.3);
+
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+
+                osc.start(now);
+                osc.stop(now + 0.35);
+            }
+            playJump() {
+                this.init();
+                if (!this.ctx) return;
+                let now = this.ctx.currentTime;
+                let osc = this.ctx.createOscillator();
+                let gain = this.ctx.createGain();
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(180, now);
+                osc.frequency.exponentialRampToValueAtTime(680, now + 0.15);
+                
+                gain.gain.setValueAtTime(0.15, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+                
+                osc.start(now);
+                osc.stop(now + 0.18);
+            }
+            playHit() {
+                this.init();
+                if (!this.ctx) return;
+                let now = this.ctx.currentTime;
+                let osc = this.ctx.createOscillator();
+                let gain = this.ctx.createGain();
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(120, now);
+                osc.frequency.linearRampToValueAtTime(30, now + 0.3);
+                
+                gain.gain.setValueAtTime(0.25, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+                
+                osc.start(now);
+                osc.stop(now + 0.35);
+            }
+            playUpgrade() {
+                this.init();
+                if (!this.ctx) return;
+                let now = this.ctx.currentTime;
+                let scale = [440.00, 554.37, 659.25, 880.00]; // A major arpeggio
+                scale.forEach((freq, idx) => {
+                    let osc = this.ctx.createOscillator();
+                    let gain = this.ctx.createGain();
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+                    
+                    gain.gain.setValueAtTime(0.12, now + idx * 0.08);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.3);
+                    
+                    osc.start(now + idx * 0.08);
+                    osc.stop(now + idx * 0.08 + 0.35);
+                });
+            }
+            playLevelUp() {
+                this.init();
+                if (!this.ctx) return;
+                let now = this.ctx.currentTime;
+                let scale = [261.63, 329.63, 392.00, 523.25, 659.25]; // Major pentatonic chord
+                scale.forEach((freq, idx) => {
+                    let osc = this.ctx.createOscillator();
+                    let gain = this.ctx.createGain();
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.06);
+                    
+                    gain.gain.setValueAtTime(0.12, now + idx * 0.06);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + 0.4);
+                    
+                    osc.start(now + idx * 0.06);
+                    osc.stop(now + idx * 0.06 + 0.45);
+                });
+            }
+            playGameOver() {
+                this.init();
+                if (!this.ctx) return;
+                let now = this.ctx.currentTime;
+                let scale = [392, 349, 293, 220, 146]; // Descending sad tone
+                scale.forEach((freq, idx) => {
+                    let osc = this.ctx.createOscillator();
+                    let gain = this.ctx.createGain();
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.12);
+                    
+                    gain.gain.setValueAtTime(0.15, now + idx * 0.12);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.12 + 0.3);
+                    
+                    osc.start(now + idx * 0.12);
+                    osc.stop(now + idx * 0.12 + 0.35);
+                });
+            }
+
+            startBGM() {
+                this.init();
+                if (!this.ctx || this.isPlayingBGM) return;
+                this.isPlayingBGM = true;
+                this.musicBeat = 0;
+
+                // Simple 4-chord retro shopping theme loops
+                const chords = [
+                    [261.63, 329.63, 392.00], // C Maj
+                    [349.23, 440.00, 523.25], // F Maj
+                    [392.00, 489.99, 587.33], // G Maj
+                    [329.63, 392.00, 493.88]  // E Min
+                ];
+
+                this.musicInterval = setInterval(() => {
+                    if (gameState !== "playing" && gameState !== "editor_test") return;
+                    let chordIdx = Math.floor(this.musicBeat / 4) % chords.length;
+                    let noteIdx = this.musicBeat % 3;
+                    let freq = chords[chordIdx][noteIdx];
+
+                    // Golden Hour Speedups
+                    if (goldenHourTimer > 0) {
+                        freq *= 1.25; // pitch shift
+                    }
+
+                    let now = this.ctx.currentTime;
+                    let osc = this.ctx.createOscillator();
+                    let gain = this.ctx.createGain();
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+
+                    osc.type = (goldenHourTimer > 0) ? 'sawtooth' : 'sine';
+                    osc.frequency.setValueAtTime(freq, now);
+
+                    // Faint gentle volume, doesn't annoy user
+                    let volume = (goldenHourTimer > 0) ? 0.04 : 0.05;
+                    gain.gain.setValueAtTime(volume, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+
+                    osc.start(now);
+                    osc.stop(now + 0.25);
+
+                    // Ambient checkout scanner random beeps
+                    if (Math.random() > 0.85) {
+                        this.playAmbientScannerBeep();
+                    }
+
+                    this.musicBeat++;
+                }, 300);
+            }
+
+            stopBGM() {
+                if (this.musicInterval) {
+                    clearInterval(this.musicInterval);
+                    this.musicInterval = null;
+                }
+                this.isPlayingBGM = false;
+            }
+
+            playAmbientScannerBeep() {
+                if (!this.ctx) return;
+                let now = this.ctx.currentTime;
+                let osc = this.ctx.createOscillator();
+                let gain = this.ctx.createGain();
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(2200, now); // Super high checkout beep
+
+                gain.gain.setValueAtTime(0.015, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+
+                osc.start(now);
+                osc.stop(now + 0.1);
+            }
+        }
+
+        const sound = new SoundEngine();
+
+        // Upgrade prices scaling up for balanced long-term progression
+        const upgrades = {
+            speed: 0,        // Max level 4
+            doubleJump: false, // Double Jump
+            magnet: 0,       // Max level 3
+            extraHeart: 0    // Max level 2
+        };
+
+        const upgradePrices = {
+            speed: [150, 280, 480, 750],
+            doubleJump: [600],
+            magnet: [180, 320, 550],
+            extraHeart: [400, 750]
+        };
+
+        let playerMoney = 0; // Accumulated game coins
+
+        // CAMPAIGN AISLE DEFINITIONS - 20 ENTIRELY DESIGNED PRE-LOADED STAGES
+        const LEVELS = [
+            {
+                number: 1,
+                name: "Fresh Foods Expressway",
+                mapWidth: 4200,
+                baseSpeed: 4.8,
+                gravity: 0.54,
+                colorSky: "#0c4a6e", // Sky blueish-dark
+                colorRoad: "#334155", // Slate gray
+                colorLine: "#f1f5f9",
+                weather: "clear",
+                desc: "Welcome to Cart Dasher! Scale low platform planks to harvest high value chests.",
+                obstacleDensity: 0.15,
+                allowedObstacles: ["pothole", "trash"]
+            },
+            {
+                number: 2,
+                name: "The Slippery Produce Spill",
+                mapWidth: 4800,
+                baseSpeed: 5.3,
+                gravity: 0.54,
+                colorSky: "#0f172a", // Dark night slate
+                colorRoad: "#1e293b",
+                colorLine: "#facc15", // yellow parking lines
+                weather: "rain",
+                desc: "Spills on the aisle! Spill obstacles cause high slides. Dodge or leap over them.",
+                obstacleDensity: 0.22,
+                allowedObstacles: ["pothole", "trash", "spill"]
+            },
+            {
+                number: 3,
+                name: "Rogue Trolley Crossing",
+                mapWidth: 5400,
+                baseSpeed: 5.8,
+                gravity: 0.54,
+                colorSky: "#451a03", // Warm chocolate sunset sky
+                colorRoad: "#2d1500",
+                colorLine: "#fb923c",
+                weather: "clear",
+                desc: "Look out! Rogue shopping carts roll directly at you! Jump over them cleanly.",
+                obstacleDensity: 0.28,
+                allowedObstacles: ["pothole", "trash", "spill", "rogue_cart"]
+            },
+            {
+                number: 4,
+                name: "Bakery Deck Rampage",
+                mapWidth: 6000,
+                baseSpeed: 6.3,
+                gravity: 0.55,
+                colorSky: "#111827",
+                colorRoad: "#1f2937",
+                colorLine: "#e11d48", // red safety markers
+                weather: "clear",
+                desc: "Double platforms! Jump high to navigate stacked platforms and bypass busy hazards.",
+                obstacleDensity: 0.35,
+                allowedObstacles: ["pothole", "trash", "spill", "rogue_cart", "bird", "springboard"]
+            },
+            {
+                number: 5,
+                name: "Midnight Loading Bay",
+                mapWidth: 6600,
+                baseSpeed: 6.8,
+                gravity: 0.56,
+                colorSky: "#020617", // Total dark
+                colorRoad: "#0f172a",
+                colorLine: "#38bdf8",
+                weather: "stars",
+                desc: "Advanced speedway. Money chests are loaded on higher wood scaffolds.",
+                obstacleDensity: 0.40,
+                allowedObstacles: ["pothole", "trash", "spill", "rogue_cart", "bird", "manager"]
+            },
+            {
+                number: 6,
+                name: "Aisle 6: Windy Warehouse",
+                mapWidth: 7200,
+                baseSpeed: 7.3,
+                gravity: 0.56,
+                colorSky: "#1e1b4b", // Deep indigo
+                colorRoad: "#312e81",
+                colorLine: "#a78bfa",
+                weather: "wind",
+                desc: "Powerful gusts float horizontal items. Jump with care to avoid rolling hazards.",
+                obstacleDensity: 0.45,
+                allowedObstacles: ["pothole", "trash", "spill", "rogue_cart", "bird", "springboard"]
+            },
+            {
+                number: 7,
+                name: "Neon Superstore Mall",
+                mapWidth: 7800,
+                baseSpeed: 7.8,
+                gravity: 0.58,
+                colorSky: "#311042", // Vivid cyberpunk purple
+                colorRoad: "#1f072b",
+                colorLine: "#f43f5e",
+                weather: "clear",
+                desc: "Extreme layout! Highly dense barriers and fast rogue carts roll at rapid speeds.",
+                obstacleDensity: 0.52,
+                allowedObstacles: ["pothole", "trash", "spill", "rogue_cart", "bird", "manager"]
+            },
+            {
+                number: 8,
+                name: "Express Checkout Alley",
+                mapWidth: 8400,
+                baseSpeed: 8.3,
+                gravity: 0.58,
+                colorSky: "#011c1e",
+                colorRoad: "#002b2d",
+                colorLine: "#06b6d4",
+                weather: "grid",
+                desc: "The grid lights up! Platform navigation is key to avoiding dense potholes.",
+                obstacleDensity: 0.60,
+                allowedObstacles: ["pothole", "trash", "spill", "rogue_cart", "bird", "manager", "springboard"]
+            },
+            {
+                number: 9,
+                name: "Sub-Zero Freezer Sector",
+                mapWidth: 9000,
+                baseSpeed: 8.8,
+                gravity: 0.48, // Slippery lower gravity feeling
+                colorSky: "#042f2e",
+                colorRoad: "#115e59",
+                colorLine: "#2dd4bf",
+                weather: "snow",
+                desc: "Lower freezer gravity enables massive high jumps! Safely collect floating money.",
+                obstacleDensity: 0.65,
+                allowedObstacles: ["pothole", "trash", "spill", "rogue_cart", "bird"]
+            },
+            {
+                number: 10,
+                name: "Championship Checkout Finale",
+                mapWidth: 10000,
+                baseSpeed: 9.6,
+                gravity: 0.62,
+                colorSky: "#18000a", // Intense crimson sunset sky
+                colorRoad: "#310014",
+                colorLine: "#f43f5e",
+                weather: "clear",
+                desc: "Ultimate shopping test! Heavy obstacles, long platform runs, and maximum money chests!",
+                obstacleDensity: 0.72,
+                allowedObstacles: ["pothole", "trash", "spill", "rogue_cart", "bird", "manager", "springboard"]
+            },
+            {
+                number: 11,
+                name: "The Dairy-Go-Round",
+                mapWidth: 10500,
+                baseSpeed: 10.0,
+                gravity: 0.60,
+                colorSky: "#0a5c36",
+                colorRoad: "#1c1d1c",
+                colorLine: "#fcfaf2",
+                weather: "stars",
+                desc: "Milk cartons flying high! Extreme scrolling speeds with fast-flying avian sweepers.",
+                obstacleDensity: 0.75,
+                allowedObstacles: ["pothole", "trash", "spill", "rogue_cart", "bird", "manager"]
+            },
+            {
+                number: 12,
+                name: "Gourmet Garden Maze",
+                mapWidth: 11000,
+                baseSpeed: 10.4,
+                gravity: 0.61,
+                colorSky: "#281b40",
+                colorRoad: "#120b24",
+                colorLine: "#a78bfa",
+                weather: "rain",
+                desc: "Stacked platform paths! Take the high wood bypass or brave the dense floor potholes.",
+                obstacleDensity: 0.78,
+                allowedObstacles: ["pothole", "trash", "spill", "rogue_cart", "bird", "springboard"]
+            },
+            {
+                number: 13,
+                name: "Salty Snack Speedway",
+                mapWidth: 11500,
+                baseSpeed: 10.8,
+                gravity: 0.62,
+                colorSky: "#612e03",
+                colorRoad: "#2b1401",
+                colorLine: "#f97316",
+                weather: "clear",
+                desc: "Furious cart lanes! Multiple rogue carts trigger back-to-back. Time your leaps perfectly.",
+                obstacleDensity: 0.82,
+                allowedObstacles: ["pothole", "trash", "spill", "rogue_cart", "bird", "manager"]
+            },
+            {
+                number: 14,
+                name: "The Carbonated Canyon",
+                mapWidth: 12000,
+                baseSpeed: 11.2,
+                gravity: 0.63,
+                colorSky: "#58051b",
+                colorRoad: "#210109",
+                colorLine: "#f43f5e",
+                weather: "wind",
+                desc: "Wind storms float items and throw birds into unpredictable swoop paths.",
+                obstacleDensity: 0.85,
+                allowedObstacles: ["pothole", "trash", "spill", "rogue_cart", "bird", "springboard"]
+            },
+            {
+                number: 15,
+                name: "Frozen Fish Tundra",
+                mapWidth: 12500,
+                baseSpeed: 11.5,
+                gravity: 0.45, // Extreme floaty low-g
+                colorSky: "#134e5e",
+                colorRoad: "#0f3a47",
+                colorLine: "#22d3ee",
+                weather: "snow",
+                desc: "Ultra-low freezer gravity! Soar through the sky to harvest floating gold chest vaults.",
+                obstacleDensity: 0.88,
+                allowedObstacles: ["pothole", "trash", "spill", "rogue_cart", "bird", "springboard"]
+            },
+            {
+                number: 16,
+                name: "Hypermarket Highway",
+                mapWidth: 13000,
+                baseSpeed: 11.8,
+                gravity: 0.64,
+                colorSky: "#111827",
+                colorRoad: "#1f2937",
+                colorLine: "#facc15",
+                weather: "grid",
+                desc: "Dense pothole minefields! Elevated double platform systems are your only safe paths.",
+                obstacleDensity: 0.90,
+                allowedObstacles: ["pothole", "trash", "spill", "rogue_cart", "bird", "manager"]
+            },
+            {
+                number: 17,
+                name: "The Deli Depth-Charge",
+                mapWidth: 13500,
+                baseSpeed: 12.2,
+                gravity: 0.65,
+                colorSky: "#2d1500",
+                colorRoad: "#170a00",
+                colorLine: "#f97316",
+                weather: "clear",
+                desc: "Double-deck platform boards stack high. Navigate airborne avian swarms seamlessly.",
+                obstacleDensity: 0.93,
+                allowedObstacles: ["pothole", "trash", "spill", "rogue_cart", "bird", "manager", "springboard"]
+            },
+            {
+                number: 18,
+                name: "Spicy Salsa Summit",
+                mapWidth: 14000,
+                baseSpeed: 12.5,
+                gravity: 0.66,
+                colorSky: "#4c0519",
+                colorRoad: "#1c0007",
+                colorLine: "#fb7185",
+                weather: "rain",
+                desc: "Spills and potholes everywhere! Extreme slide zones mixed with drop pits.",
+                obstacleDensity: 0.96,
+                allowedObstacles: ["pothole", "trash", "spill", "rogue_cart", "bird"]
+            },
+            {
+                number: 19,
+                name: "Confectionery Chaos",
+                mapWidth: 14500,
+                baseSpeed: 12.8,
+                gravity: 0.67,
+                colorSky: "#3b0764",
+                colorRoad: "#18022c",
+                colorLine: "#d946ef",
+                weather: "stars",
+                desc: "High platform hopping. Miss a jump and plummet into a gauntlet of trash and speed carts.",
+                obstacleDensity: 0.98,
+                allowedObstacles: ["pothole", "trash", "spill", "rogue_cart", "bird", "manager", "springboard"]
+            },
+            {
+                number: 20,
+                name: "Grand Champion Super-Checkout",
+                mapWidth: 16000,
+                baseSpeed: 13.5,
+                gravity: 0.70, // Extremely rapid drop gravity
+                colorSky: "#1f0010",
+                colorRoad: "#0f0007",
+                colorLine: "#f43f5e",
+                weather: "grid",
+                desc: "The Ultimate Challenge! Max length, lightning speeds, high-g falls, and maximum hazard blocks!",
+                obstacleDensity: 1.0,
+                allowedObstacles: ["pothole", "trash", "spill", "rogue_cart", "bird", "manager", "springboard"]
+            }
+        ];
+
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+
+        // DOM Elements
+        const hudLevelNum = document.getElementById("hud-level-num");
+        const hudLevelName = document.getElementById("hud-level-name");
+        const hudScore = document.getElementById("hud-score");
+        const hudMoney = document.getElementById("hud-money");
+        const hudHearts = document.getElementById("hud-hearts");
+        const hudProgressBar = document.getElementById("hud-progress-bar");
+        const hudDistancePercent = document.getElementById("hud-distance-percent");
+
+        const screenStart = document.getElementById("screen-start");
+        const screenGameOver = document.getElementById("screen-gameover");
+        const screenLevelWin = document.getElementById("screen-levelwin");
+        const screenVictory = document.getElementById("screen-victory");
+        const screenPaused = document.getElementById("screen-paused");
+        const btnHeaderPause = document.getElementById("btn-header-pause");
+        const btnPauseIcon = document.getElementById("btn-pause-icon");
+
+        const overScore = document.getElementById("over-score");
+        const overMoney = document.getElementById("over-money");
+        const overLevel = document.getElementById("over-level");
+        const winScore = document.getElementById("win-score");
+        const winNextLevel = document.getElementById("win-next-level");
+        const btnNextLevel = document.getElementById("btn-next-level");
+        const victoryScore = document.getElementById("victory-score");
+
+        const gameplayAnnouncement = document.getElementById("gameplay-announcement");
+        const announcementText = document.getElementById("announcement-text");
+
+        // Game Configuration States
+        let gameState = "start"; // start, playing, paused, levelwin, gameover, victory, editor, editor_test
+        let currentLevelIndex = 0;
+        let score = 0;
+        let lives = 3;
+        let maxLives = 3;
+
+        // Golden Hour Logic Settings
+        let goldenHourTimer = 0; // Tick countdown
+        let lastGoldenHourTriggerX = 0;
+
+        // Viewport dimensions
+        const LOGICAL_WIDTH = 960;
+        const LOGICAL_HEIGHT = 540;
+        const GROUND_Y = 440;
+        let cameraX = 0;
+
+        // Player Cart Entity
+        const player = {
+            x: 100,
+            y: GROUND_Y,
+            width: 90,
+            height: 95,
+            vx: 0,
+            vy: 0,
+            isJumping: false,
+            jumpCount: 0,
+            currentPlatform: null,
+            runFrame: 0,
+            wheelAngle: 0,
+            cartBasketItems: [],
+            spinTime: 0
+        };
+
+        // Live entity databases
+        let items = [];
+        let obstacles = [];
+        let platforms = [];
+        let particles = [];
+        let backgroundDecors = [];
+        let gameKeys = {};
+
+        // Available Groceries templates
+        const groceryTemplates = [
+            { type: "apple", char: "🍎", points: 15, color: "#f87171" },
+            { type: "banana", char: "🍌", points: 20, color: "#facc15" },
+            { type: "bread", char: "🍞", points: 25, color: "#fb923c" },
+            { type: "milk", char: "🥛", points: 35, color: "#f8fafc" },
+            { type: "donut", char: "🍩", points: 30, color: "#f472b6" },
+            { type: "pizza", char: "🍕", points: 55, color: "#ea580c" },
+            { type: "cheese", char: "🧀", points: 30, color: "#eab308" },
+            { type: "watermelon", char: "🍉", points: 40, color: "#4ade80" }
+        ];
+
+        // LEVEL EDITOR STATE
+        const editor = {
+            cameraX: 0,
+            activeTool: "platform", // platform, springboard, pothole, trash, spill, rogue_cart, bird, manager, food, chest, eraser
+            mapWidth: 4500,
+            gravity: 0.54,
+            baseSpeed: 5.2,
+            colorSky: "#0a1128",
+            colorRoad: "#1e293b",
+            colorLine: "#e2e8f0",
+            weather: "clear",
+            // Workspace containers
+            platforms: [],
+            obstacles: [],
+            items: []
+        };
+
+        let activeImportedLevel = null; // Stored loaded custom map JSON
+        let isEditing = false;
+        let isTestRun = false;
+
+        // Snapping and dragging state for editor workspace
+        let isMouseDown = false;
+        let lastPlacedGridX = -9999;
+        let lastPlacedGridY = -9999;
+
+        /* Canvas Resizing */
+        function resizeCanvas() {
+            const containerWidth = canvas.parentElement.clientWidth;
+            const containerHeight = canvas.parentElement.clientHeight;
+            canvas.width = containerWidth;
+            canvas.height = containerHeight;
+        }
+        window.addEventListener("resize", resizeCanvas);
+        resizeCanvas();
+
+        function getScale() {
+            return {
+                x: canvas.width / LOGICAL_WIDTH,
+                y: canvas.height / LOGICAL_HEIGHT
+            };
+        }
+
+        // Keyboard mapping
+        window.addEventListener("keydown", (e) => {
+            const key = e.key.toLowerCase();
+            gameKeys[key] = true;
+            if (e.key === " " || e.key === "ArrowUp" || key === "w") {
+                e.preventDefault();
+                triggerJump();
+            }
+            if (key === "p" || e.key === "Escape") {
+                e.preventDefault();
+                togglePause();
+            }
+            if (key === "m") {
+                e.preventDefault();
+                toggleMusic();
+            }
+        });
+
+        window.addEventListener("keyup", (e) => {
+            gameKeys[e.key.toLowerCase()] = false;
+        });
+
+        // Touch tactile controls
+        const btnLeft = document.getElementById("btn-left");
+        const btnRight = document.getElementById("btn-right");
+        const btnJump = document.getElementById("btn-jump");
+
+        let touchLeft = false;
+        let touchRight = false;
+
+        btnLeft.addEventListener("touchstart", (e) => { e.preventDefault(); touchLeft = true; });
+        btnLeft.addEventListener("touchend", () => touchLeft = false);
+        btnLeft.addEventListener("mousedown", () => touchLeft = true);
+        btnLeft.addEventListener("mouseup", () => touchLeft = false);
+
+        btnRight.addEventListener("touchstart", (e) => { e.preventDefault(); touchRight = true; });
+        btnRight.addEventListener("touchend", () => touchRight = false);
+        btnRight.addEventListener("mousedown", () => touchRight = true);
+        btnRight.addEventListener("mouseup", () => touchRight = false);
+
+        btnJump.addEventListener("touchstart", (e) => { e.preventDefault(); triggerJump(); });
+        btnJump.addEventListener("mousedown", () => triggerJump());
+
+        /* Jump Trigger Math */
+        function triggerJump() {
+            if (gameState !== "playing" && gameState !== "editor_test") return;
+            if (player.spinTime > 0) return; // Cannot jump while wet floor spinning
+
+            const maxJumps = upgrades.doubleJump ? 2 : 1;
+            
+            if (!player.isJumping || player.jumpCount < maxJumps) {
+                player.isJumping = true;
+                player.jumpCount++;
+                player.currentPlatform = null; 
+                
+                // Floaty jumper variables for level 9 / 15
+                let currentGravityLevel = LEVELS[currentLevelIndex];
+                if (gameState === "editor_test") {
+                    currentGravityLevel = editor;
+                }
+                const basePower = currentGravityLevel.gravity < 0.5 ? -14.5 : -12.5; 
+                player.vy = basePower;
+                
+                sound.playJump();
+                spawnParticles(player.x + 30, player.y, "#94a3b8", 4);
+            }
+        }
+
+        /* Music control */
+        function toggleMusic() {
+            sound.init();
+            const musicBtn = document.getElementById("btn-music-icon");
+            if (sound.isPlayingBGM) {
+                sound.stopBGM();
+                musicBtn.innerText = "🔇";
+                triggerAlert("Music Muted");
+            } else {
+                sound.startBGM();
+                musicBtn.innerText = "🎵";
+                triggerAlert("Music Playing");
+            }
+        }
+
+        /* Start screen tab controller */
+        function switchMainTab(tab) {
+            sound.init();
+            const tabPlay = document.getElementById("tab-play");
+            const tabEditor = document.getElementById("tab-editor");
+            const contentPlay = document.getElementById("tab-content-play");
+            const contentEditor = document.getElementById("tab-content-editor");
+
+            if (tab === "play") {
+                tabPlay.className = "bg-amber-500 text-slate-950 font-black px-5 py-2 rounded-xl text-xs uppercase tracking-wide border-2 border-amber-400 transition-all";
+                tabEditor.className = "bg-slate-800 hover:bg-slate-700 text-amber-400 font-black px-5 py-2 rounded-xl text-xs uppercase tracking-wide border border-slate-700 transition-all";
+                contentPlay.classList.remove("hidden");
+                contentEditor.classList.add("hidden");
+            } else {
+                tabEditor.className = "bg-amber-500 text-slate-950 font-black px-5 py-2 rounded-xl text-xs uppercase tracking-wide border-2 border-amber-400 transition-all";
+                tabPlay.className = "bg-slate-800 hover:bg-slate-700 text-amber-400 font-black px-5 py-2 rounded-xl text-xs uppercase tracking-wide border border-slate-700 transition-all";
+                contentEditor.classList.remove("hidden");
+                contentPlay.classList.add("hidden");
+            }
+        }
+
+        /* Screen popup feedback notifications */
+        function triggerAlert(msg) {
+            const toast = document.getElementById("toast-alert");
+            const toastMsg = document.getElementById("toast-msg");
+            toastMsg.innerText = msg;
+            toast.classList.remove("translate-y-[-50px]", "opacity-0");
+            toast.classList.add("translate-y-0", "opacity-100");
+
+            setTimeout(() => {
+                toast.classList.remove("translate-y-0", "opacity-100");
+                toast.classList.add("translate-y-[-50px]", "opacity-0");
+            }, 3000);
+        }
+
+        /* Upgrade purchase processor */
+        function buyUpgrade(type) {
+            sound.init();
+            const curLvl = upgrades[type];
+            if (type === 'doubleJump') {
+                if (upgrades.doubleJump) return; 
+                const price = upgradePrices.doubleJump[0];
+                if (playerMoney >= price) {
+                    playerMoney -= price;
+                    upgrades.doubleJump = true;
+                    sound.playUpgrade();
+                    triggerAlert("Double Jump Unlocked!");
+                    showAnnouncement("Double Jump Purchased!");
+                    updateShopUI();
+                } else {
+                    triggerAlert("Insufficient Funds!");
+                }
+            } else {
+                const maxLvl = upgradePrices[type].length;
+                if (curLvl >= maxLvl) return; 
+                const price = upgradePrices[type][curLvl];
+                if (playerMoney >= price) {
+                    playerMoney -= price;
+                    upgrades[type]++;
+                    sound.playUpgrade();
+                    triggerAlert(`${type.toUpperCase()} Upgraded to Lvl ${upgrades[type]}!`);
+                    showAnnouncement(`${type.toUpperCase()} Upgraded!`);
+                    updateShopUI();
+                } else {
+                    triggerAlert("Insufficient Funds!");
+                }
+            }
+            updateHUD();
+        }
+
+        function updateShopUI() {
+            // Write available wallets
+            document.querySelectorAll(".shop-wallet").forEach(el => {
+                el.innerText = playerMoney;
+            });
+
+            // Update Start shop labels
+            document.getElementById("shop-lbl-speed").innerText = `Lvl ${upgrades.speed}/4`;
+            document.getElementById("shop-lbl-doubleJump").innerText = upgrades.doubleJump ? "Owned" : "Not Owned";
+            document.getElementById("shop-lbl-magnet").innerText = `Lvl ${upgrades.magnet}/3`;
+            document.getElementById("shop-lbl-extraHeart").innerText = `Lvl ${upgrades.extraHeart}/2`;
+
+            // Update mid shop labels
+            document.getElementById("mid-lbl-speed").innerText = `Lvl ${upgrades.speed}`;
+            document.getElementById("mid-lbl-doubleJump").innerText = upgrades.doubleJump ? "Owned" : "None";
+            document.getElementById("mid-lbl-magnet").innerText = `Lvl ${upgrades.magnet}`;
+            document.getElementById("mid-lbl-extraHeart").innerText = `Lvl ${upgrades.extraHeart}`;
+
+            // Buttons state update
+            updateButtonState("speed", upgrades.speed, 4);
+            updateButtonState("magnet", upgrades.magnet, 3);
+            updateButtonState("extraHeart", upgrades.extraHeart, 2);
+
+            // Double jump check
+            const djBtnStart = document.getElementById("shop-btn-doubleJump");
+            const djBtnMid = document.getElementById("mid-btn-doubleJump");
+            if (upgrades.doubleJump) {
+                const disabledClass = "mt-2 w-full bg-slate-800 text-[10px] text-slate-500 py-1 rounded font-bold cursor-not-allowed";
+                if (djBtnStart) { djBtnStart.innerText = "Owned"; djBtnStart.className = disabledClass; djBtnStart.disabled = true; }
+                if (djBtnMid) { djBtnMid.innerText = "Owned"; djBtnMid.className = disabledClass; djBtnMid.disabled = true; }
+            } else {
+                const price = upgradePrices.doubleJump[0];
+                const activeStyle = playerMoney >= price ? "bg-emerald-600 hover:bg-emerald-500" : "bg-slate-800 text-slate-400 cursor-not-allowed";
+                if (djBtnStart) { djBtnStart.innerText = `Buy ($${price})`; djBtnStart.className = `mt-2 w-full text-[10px] text-white py-1 rounded font-bold transition-all ${activeStyle}`; }
+                if (djBtnMid) { djBtnMid.innerText = `Buy ($${price})`; djBtnMid.className = `mt-1.5 w-full text-[10px] text-white py-1 rounded font-bold transition-all ${activeStyle}`; }
+            }
+        }
+
+        function updateButtonState(key, current, max) {
+            const btnStart = document.getElementById(`shop-btn-${key}`);
+            const btnMid = document.getElementById(`mid-btn-${key}`);
+            
+            if (current >= max) {
+                const maxStyle = "mt-2 w-full bg-slate-800 text-[10px] text-slate-500 py-1 rounded font-bold cursor-not-allowed";
+                if (btnStart) { btnStart.innerText = `Max Lvl`; btnStart.disabled = true; btnStart.className = maxStyle; }
+                if (btnMid) { btnMid.innerText = `Max Lvl`; btnMid.disabled = true; btnMid.className = maxStyle; }
+            } else {
+                const price = upgradePrices[key][current];
+                const allowed = playerMoney >= price;
+                const style = allowed ? "bg-emerald-600 hover:bg-emerald-500 cursor-pointer" : "bg-slate-800 text-slate-400 cursor-not-allowed";
+                
+                const btnText = `Buy ($${price})`;
+                if (btnStart) { btnStart.innerText = btnText; btnStart.disabled = !allowed; btnStart.className = `mt-2 w-full text-[10px] text-white py-1.5 rounded-lg font-bold transition-all ${style}`; }
+                if (btnMid) { btnMid.innerText = btnText; btnMid.disabled = !allowed; btnMid.className = `mt-1.5 w-full text-[10px] text-white py-1 rounded font-bold transition-all ${style}`; }
+            }
+        }
+
+        /* Dynamic level scenery pre-populator with 3 visual depth layers */
+        function preloaderGenerateScenery(mapWidth) {
+            backgroundDecors = [];
+            
+            // Layer 1: Distant Silhouettes (Clouds & pillars)
+            for (let i = 0; i < Math.ceil(mapWidth / 220); i++) {
+                backgroundDecors.push({
+                    x: i * 220 + (Math.random() * 40 - 20),
+                    width: Math.random() * 80 + 110,
+                    height: Math.random() * 260 + 150,
+                    speed: 0.1, // Super slow
+                    layer: 1,
+                    type: "building",
+                    color: `rgba(10, 15, 30, ${Math.random() * 0.15 + 0.1})`
+                });
+            }
+
+            // Layer 2: Mid-Ground Shelves, Posters, Store graphics
+            for (let i = 0; i < Math.ceil(mapWidth / 140); i++) {
+                backgroundDecors.push({
+                    x: i * 140 + (Math.random() * 20 - 10),
+                    width: Math.random() * 50 + 70,
+                    height: Math.random() * 150 + 90,
+                    speed: 0.22, // Mid pace
+                    layer: 2,
+                    type: "building",
+                    color: `rgba(25, 35, 60, ${Math.random() * 0.18 + 0.15})`
+                });
+            }
+
+            // Background clouds (Layer 1)
+            for (let i = 0; i < Math.ceil(mapWidth / 300); i++) {
+                backgroundDecors.push({
+                    x: i * 300 + Math.random() * 200,
+                    y: Math.random() * 150 + 40,
+                    speed: 0.05,
+                    layer: 1,
+                    size: Math.random() * 65 + 50,
+                    type: "cloud"
+                });
+            }
+        }
+
+        /* Full map item pre-placement procedurals with manager & springboard tools included */
+        function generateCampaignLevel(levelConf) {
+            items = [];
+            obstacles = [];
+            platforms = [];
+            particles = [];
+            
+            const mapWidth = levelConf.mapWidth;
+            preloaderGenerateScenery(mapWidth);
+
+            // Generate structural platforms (wood plank bridges)
+            let nextPlatX = 650;
+            while (nextPlatX < mapWidth - 850) {
+                const pWidth = Math.random() * 120 + 180;
+                const pY = GROUND_Y - (Math.random() > 0.45 ? 110 : 165);
+
+                platforms.push({
+                    x: nextPlatX,
+                    y: pY,
+                    width: pWidth,
+                    height: 14
+                });
+
+                // Place dynamic Platform chest or cash note
+                if (Math.random() > 0.35) {
+                    items.push({
+                        x: nextPlatX + pWidth / 2,
+                        y: pY - 26,
+                        type: "chest",
+                        char: "📦",
+                        color: "#fbbf24",
+                        points: 150,
+                        collected: false,
+                        opened: false
+                    });
+                } else {
+                    items.push({
+                        x: nextPlatX + pWidth / 2,
+                        y: pY - 30,
+                        type: "cash",
+                        char: "💵",
+                        color: "#10b981",
+                        points: 25,
+                        collected: false
+                    });
+                }
+
+                nextPlatX += pWidth + Math.random() * 240 + 180;
+            }
+
+            // Generate procedural obstacles based on level target densities
+            let nextObstacleX = 500;
+            while (nextObstacleX < mapWidth - 650) {
+                const pool = levelConf.allowedObstacles;
+                const type = pool[Math.floor(Math.random() * pool.length)];
+
+                let obsObj = {
+                    x: nextObstacleX,
+                    type: type,
+                    width: 45,
+                    height: 50,
+                    hit: false
+                };
+
+                if (type === "pothole") {
+                    obsObj.width = 65;
+                    obsObj.height = 16;
+                } else if (type === "spill") {
+                    obsObj.width = 50;
+                    obsObj.height = 10;
+                } else if (type === "rogue_cart") {
+                    obsObj.width = 60;
+                    obsObj.height = 70;
+                    obsObj.triggered = false;
+                    obsObj.vx = 0;
+                    obsObj.y = GROUND_Y;
+                } else if (type === "bird") {
+                    obsObj.width = 44;
+                    obsObj.height = 32;
+                    obsObj.startY = GROUND_Y - 145 - Math.random() * 65;
+                    obsObj.y = obsObj.startY;
+                    obsObj.triggered = false;
+                    obsObj.vx = 0;
+                    obsObj.wingFlap = Math.random() * Math.PI;
+                } else if (type === "springboard") {
+                    obsObj.width = 50;
+                    obsObj.height = 20;
+                    obsObj.y = GROUND_Y;
+                } else if (type === "manager") {
+                    obsObj.width = 50;
+                    obsObj.height = 90;
+                    obsObj.y = GROUND_Y;
+                    obsObj.patrolLeft = nextObstacleX - 100;
+                    obsObj.patrolRight = nextObstacleX + 100;
+                    obsObj.vx = 2.0;
+                    obsObj.frame = 0;
+                }
+
+                obstacles.push(obsObj);
+
+                const spacer = 380 - (levelConf.obstacleDensity * 200);
+                nextObstacleX += Math.random() * 250 + spacer;
+            }
+
+            // Procedurally pre-populate floating food items
+            let nextItemX = 350;
+            while (nextItemX < mapWidth - 500) {
+                const isGroup = Math.random() > 0.6;
+                const numSpawn = isGroup ? Math.floor(Math.random() * 3) + 2 : 1;
+                const template = groceryTemplates[Math.floor(Math.random() * groceryTemplates.length)];
+                
+                const chooseHeight = Math.random();
+                let itemY = GROUND_Y - 45;
+                if (chooseHeight > 0.75) itemY = GROUND_Y - 180;
+                else if (chooseHeight > 0.4) itemY = GROUND_Y - 95;
+
+                for (let k = 0; k < numSpawn; k++) {
+                    items.push({
+                        x: nextItemX + k * 45,
+                        y: itemY + (isGroup ? Math.sin(k * 0.6) * 15 : 0),
+                        type: "food",
+                        char: template.char,
+                        color: template.color,
+                        points: template.points,
+                        collected: false
+                    });
+                }
+
+                nextItemX += isGroup ? (numSpawn * 45 + Math.random() * 180 + 100) : (Math.random() * 160 + 100);
+            }
+        }
+
+        /* Display middle banner notifications */
+        function showAnnouncement(text) {
+            announcementText.innerText = text;
+            gameplayAnnouncement.classList.remove("opacity-0", "scale-50");
+            gameplayAnnouncement.classList.add("opacity-100", "scale-100");
+            
+            setTimeout(() => {
+                gameplayAnnouncement.classList.add("opacity-0", "scale-50");
+                gameplayAnnouncement.classList.remove("opacity-100", "scale-100");
+            }, 2300);
+        }
+
+        /* HUD updates math */
+        function updateHUD() {
+            let activeConf = LEVELS[currentLevelIndex];
+            if (gameState === "editor_test") {
+                activeConf = editor;
+            }
+
+            hudLevelNum.innerText = activeConf.number || "Custom";
+            hudLevelName.innerText = activeConf.name || "Sandbox Level";
+            hudScore.innerText = score.toString().padStart(4, "0");
+            hudMoney.innerText = playerMoney;
+
+            // Compute percentage to checkout register line
+            const finishLineX = activeConf.mapWidth - 300;
+            const percent = Math.min(100, Math.max(0, Math.round((player.x / finishLineX) * 100)));
+            hudDistancePercent.innerText = `${percent}%`;
+            hudProgressBar.style.width = `${percent}%`;
+
+            // Setup display heart symbols
+            let heartsSymbol = "";
+            for (let i = 0; i < maxLives; i++) {
+                if (i < lives) {
+                    heartsSymbol += "❤️";
+                } else {
+                    heartsSymbol += "🖤";
+                }
+            }
+            hudHearts.innerHTML = heartsSymbol;
+
+            // Update Golden Hour HUD Display
+            const goldenBanner = document.getElementById("hud-golden-banner");
+            const mainViewport = document.getElementById("main-viewport-frame");
+            if (goldenHourTimer > 0) {
+                goldenBanner.classList.remove("hidden");
+                goldenBanner.classList.add("flex");
+                mainViewport.classList.add("golden-active");
+            } else {
+                goldenBanner.classList.add("hidden");
+                goldenBanner.classList.remove("flex");
+                mainViewport.classList.remove("golden-active");
+            }
+        }
+
+        /* Render choice triggers on setup screen */
+        function populateLevelGrid() {
+            const grid = document.getElementById("level-list-container");
+            grid.innerHTML = "";
+
+            LEVELS.forEach((lvl, idx) => {
+                const btn = document.createElement("button");
+                btn.className = "p-2 bg-slate-950/80 hover:bg-slate-800 text-slate-300 hover:text-amber-400 font-bold border border-slate-800 rounded-lg text-[11px] text-center transition-all truncate";
+                btn.innerText = `Aisle ${lvl.number}: ${lvl.name}`;
+                btn.onclick = () => {
+                    sound.init();
+                    currentLevelIndex = idx;
+                    triggerAlert(`Selected Aisle ${lvl.number}`);
+                    startGame();
+                };
+                grid.appendChild(btn);
+            });
+        }
+        populateLevelGrid();
+
+        /* Keeps active counts capped below 85 objects to preserve RAM/CPU */
+        function spawnParticles(x, y, color, count, customEmoji = null) {
+            if (particles.length > 80) {
+                particles.splice(0, particles.length - 80);
+            }
+            for (let i = 0; i < count; i++) {
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: (Math.random() - 0.5) * 6,
+                    vy: (Math.random() - 0.5) * 6 - (customEmoji ? 4 : 1),
+                    color: color,
+                    emoji: (i === 0) ? customEmoji : null, 
+                    size: Math.random() * 4 + 2,
+                    alpha: 1,
+                    life: Math.random() * 15 + 15
+                });
+            }
+        }
+
+        function startGame() {
+            sound.init();
+            score = 0;
+            lives = 3 + upgrades.extraHeart;
+            maxLives = 3 + upgrades.extraHeart;
+            activeImportedLevel = null;
+            goldenHourTimer = 0;
+            lastGoldenHourTriggerX = 0;
+            loadLevel(currentLevelIndex);
+        }
+
+        function loadLevel(levelIdx) {
+            currentLevelIndex = levelIdx;
+            const levelConf = LEVELS[currentLevelIndex];
+            
+            player.x = 100;
+            player.y = GROUND_Y;
+            player.vx = 0;
+            player.vy = 0;
+            player.isJumping = false;
+            player.jumpCount = 0;
+            player.currentPlatform = null;
+            player.cartBasketItems = []; 
+            player.spinTime = 0;
+            cameraX = 0;
+
+            maxLives = 3 + upgrades.extraHeart;
+            lives = Math.min(lives, maxLives);
+            if (lives <= 0) lives = maxLives;
+
+            goldenHourTimer = 0;
+            lastGoldenHourTriggerX = 0;
+
+            generateCampaignLevel(levelConf);
+            updateHUD();
+            updateShopUI();
+
+            // Clear visual screens
+            screenStart.classList.add("hidden");
+            screenGameOver.classList.add("hidden");
+            screenLevelWin.classList.add("hidden");
+            screenVictory.classList.add("hidden");
+            screenPaused.classList.add("hidden");
+            document.getElementById("editor-ui").classList.add("hidden");
+            document.getElementById("hud-progress-container").classList.remove("hidden");
+            btnHeaderPause.classList.remove("hidden");
+            btnPauseIcon.innerText = "⏸️";
+
+            gameState = "playing";
+            showAnnouncement(`AISLE ${levelConf.number}: ${levelConf.name}`);
+            sound.playLevelUp();
+
+            // Automatically trigger dynamic synthesized BGM if enabled
+            if (sound.isPlayingBGM) {
+                sound.stopBGM();
+                sound.startBGM();
+            }
+        }
+
+        function restartLevel() {
+            lives = 3 + upgrades.extraHeart;
+            goldenHourTimer = 0;
+            lastGoldenHourTriggerX = 0;
+            if (gameState === "editor_test" || activeImportedLevel) {
+                testCustomLevel();
+            } else {
+                loadLevel(currentLevelIndex);
+            }
+        }
+
+        function backToMainMenu() {
+            gameState = "start";
+            isEditing = false;
+            goldenHourTimer = 0;
+            sound.stopBGM();
+            updateShopUI();
+            
+            screenStart.classList.remove("hidden");
+            screenGameOver.classList.add("hidden");
+            screenLevelWin.classList.add("hidden");
+            screenVictory.classList.add("hidden");
+            screenPaused.classList.add("hidden");
+            document.getElementById("editor-ui").classList.add("hidden");
+            document.getElementById("hud-progress-container").classList.remove("hidden");
+            btnHeaderPause.classList.remove("hidden");
+        }
+
+        function triggerGameOver() {
+            gameState = "gameover";
+            goldenHourTimer = 0;
+            overScore.innerText = score;
+            overMoney.innerText = `$${playerMoney}`;
+            
+            if (activeImportedLevel || isTestRun) {
+                overLevel.innerText = "Custom Sandbox";
+                document.getElementById("btn-retry-aisle").innerText = "Retry Sandbox Mode";
+            } else {
+                overLevel.innerText = LEVELS[currentLevelIndex].number;
+                document.getElementById("btn-retry-aisle").innerText = "Try Aisle Again";
+            }
+            screenGameOver.classList.remove("hidden");
+            sound.playGameOver();
+        }
+
+        function triggerLevelWin() {
+            // Check if completing imported sandbox
+            if (activeImportedLevel || isTestRun) {
+                triggerAlert("Completed Custom Sandbox Map!");
+                backToMainMenu();
+                return;
+            }
+
+            gameState = "levelwin";
+            goldenHourTimer = 0;
+            winScore.innerText = score;
+            updateShopUI();
+            
+            const nextLvlNum = LEVELS[currentLevelIndex].number + 1;
+            if (nextLvlNum <= 20) {
+                winNextLevel.innerText = nextLvlNum;
+                btnNextLevel.style.display = "block";
+                screenLevelWin.classList.remove("hidden");
+            } else {
+                gameState = "victory";
+                victoryScore.innerText = score;
+                screenVictory.classList.remove("hidden");
+            }
+            sound.playLevelUp();
+        }
+
+        function loadNextLevel() {
+            loadLevel(currentLevelIndex + 1);
+        }
+
+        function togglePause() {
+            if (gameState === "playing" || gameState === "editor_test") {
+                this.prePauseState = gameState;
+                gameState = "paused";
+                screenPaused.classList.remove("hidden");
+                btnPauseIcon.innerText = "▶️";
+            } else if (gameState === "paused") {
+                gameState = this.prePauseState || "playing";
+                screenPaused.classList.add("hidden");
+                btnPauseIcon.innerText = "⏸️";
+            }
+        }
+
+        /* Empty grid builder loader */
+        function enterEditorMode() {
+            sound.init();
+            gameState = "editor";
+            isEditing = true;
+            isTestRun = false;
+            goldenHourTimer = 0;
+            
+            // Clean sandbox grids
+            editor.cameraX = 0;
+            editor.platforms = [];
+            editor.obstacles = [];
+            editor.items = [];
+            editor.mapWidth = 4500;
+            editor.gravity = 0.54;
+            editor.baseSpeed = 5.2;
+
+            preloaderGenerateScenery(editor.mapWidth);
+            setEditorTool("platform");
+
+            // Hide startup layers and expose workspace panels
+            screenStart.classList.add("hidden");
+            screenGameOver.classList.add("hidden");
+            screenLevelWin.classList.add("hidden");
+            screenVictory.classList.add("hidden");
+            screenPaused.classList.add("hidden");
+            btnHeaderPause.classList.add("hidden");
+            document.getElementById("hud-progress-container").classList.add("hidden");
+            document.getElementById("editor-ui").classList.remove("hidden");
+
+            triggerAlert("Opened Level Editor Workspace");
+        }
+
+        /* Active editor tool switcher */
+        function setEditorTool(tool) {
+            editor.activeTool = tool;
+            // Highlight buttons
+            const tools = ["platform", "springboard", "pothole", "trash", "spill", "rogue_cart", "bird", "manager", "food", "chest", "eraser"];
+            tools.forEach(t => {
+                const btn = document.getElementById(`tool-${t}`);
+                if (btn) {
+                    if (t === tool) {
+                        btn.className = t === "eraser" ? "px-2.5 py-1.5 rounded-lg bg-rose-500 border border-rose-400 text-[11px] font-bold text-white shadow" : "px-2.5 py-1.5 rounded-lg bg-amber-500 text-slate-950 border border-amber-400 text-[11px] font-bold shadow";
+                    } else {
+                        btn.className = t === "eraser" ? "px-2.5 py-1.5 rounded-lg bg-rose-950 hover:bg-rose-900 border border-rose-800 text-[11px] font-bold text-rose-300" : "px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-bold text-slate-300";
+                    }
+                }
+            });
+        }
+
+        /* Move editor horizontal camera */
+        function moveEditorCamera(dx) {
+            editor.cameraX += dx;
+            if (editor.cameraX < 0) editor.cameraX = 0;
+            const maxScroll = editor.mapWidth - LOGICAL_WIDTH;
+            if (editor.cameraX > maxScroll) editor.cameraX = maxScroll;
+            document.getElementById("editor-cam-x").innerText = `X: ${Math.round(editor.cameraX)}`;
+        }
+
+        /* Empty editor elements */
+        function clearEditorGrid() {
+            editor.platforms = [];
+            editor.obstacles = [];
+            editor.items = [];
+            triggerAlert("Cleared Sandbox Map Workspace");
+        }
+
+        /* Copy custom levels to clipboard string packages */
+        function exportCustomLevel() {
+            const payload = {
+                v: 3, // Version bump for manager + springboards integration
+                mapWidth: editor.mapWidth,
+                baseSpeed: editor.baseSpeed,
+                gravity: editor.gravity,
+                colorSky: editor.colorSky,
+                colorRoad: editor.colorRoad,
+                colorLine: editor.colorLine,
+                weather: editor.weather,
+                platforms: editor.platforms,
+                obstacles: editor.obstacles,
+                items: editor.items
+            };
+
+            const jsonStr = JSON.stringify(payload);
+            
+            // Render hidden text fields and execute copy
+            const tempInput = document.createElement("textarea");
+            tempInput.value = jsonStr;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand("copy");
+            document.body.removeChild(tempInput);
+
+            triggerAlert("JSON Map Code Copied to Clipboard!");
+        }
+
+        /* Import pasted JSON profiles */
+        function triggerImportLevel() {
+            sound.init();
+            const textarea = document.getElementById("input-import-json");
+            const raw = textarea.value.trim();
+
+            if (!raw) {
+                triggerAlert("Error: Input Field Empty!");
+                return;
+            }
+
+            try {
+                const parsed = JSON.parse(raw);
+                if (!parsed.platforms || !parsed.obstacles || !parsed.items) {
+                    triggerAlert("Error: Invalid Game Object Schema!");
+                    return;
+                }
+
+                // Inject workspace settings
+                editor.mapWidth = parsed.mapWidth || 4500;
+                editor.baseSpeed = parsed.baseSpeed || 5.0;
+                editor.gravity = parsed.gravity || 0.54;
+                editor.colorSky = parsed.colorSky || "#0d1128";
+                editor.colorRoad = parsed.colorRoad || "#1e293b";
+                editor.colorLine = parsed.colorLine || "#e2e8f0";
+                editor.weather = parsed.weather || "clear";
+
+                editor.platforms = parsed.platforms;
+                editor.obstacles = parsed.obstacles;
+                editor.items = parsed.items;
+
+                activeImportedLevel = parsed;
+                textarea.value = ""; // flush input box
+
+                triggerAlert("Loaded Map Code! Press Test Run or Edit.");
+                enterEditorMode();
+
+            } catch (err) {
+                triggerAlert("Error: Faulty JSON Syntax!");
+            }
+        }
+
+        /* Launches direct playing session from Editor workspace */
+        function testCustomLevel() {
+            sound.init();
+            isTestRun = true;
+            gameState = "editor_test";
+            goldenHourTimer = 0;
+            lastGoldenHourTriggerX = 0;
+
+            // Configure target player elements
+            player.x = 100;
+            player.y = GROUND_Y;
+            player.vx = 0;
+            player.vy = 0;
+            player.isJumping = false;
+            player.jumpCount = 0;
+            player.currentPlatform = null;
+            player.cartBasketItems = [];
+            player.spinTime = 0;
+            cameraX = 0;
+
+            maxLives = 3 + upgrades.extraHeart;
+            lives = maxLives;
+
+            // Deep clone elements to prevent altering workspace arrays
+            platforms = JSON.parse(JSON.stringify(editor.platforms));
+            obstacles = JSON.parse(JSON.stringify(editor.obstacles));
+            items = JSON.parse(JSON.stringify(editor.items));
+
+            preloaderGenerateScenery(editor.mapWidth);
+            updateHUD();
+
+            // Clear visual screens
+            screenStart.classList.add("hidden");
+            screenGameOver.classList.add("hidden");
+            screenLevelWin.classList.add("hidden");
+            screenVictory.classList.add("hidden");
+            screenPaused.classList.add("hidden");
+            document.getElementById("editor-ui").classList.add("hidden");
+            document.getElementById("hud-progress-container").classList.remove("hidden");
+            btnHeaderPause.classList.remove("hidden");
+            btnPauseIcon.innerText = "⏸️";
+
+            showAnnouncement("TESTING SANDBOX AI");
+        }
+
+        function getCanvasCoordinates(e) {
+            const rect = canvas.getBoundingClientRect();
+            let clientX, clientY;
+
+            if (e.touches && e.touches.length > 0) {
+                clientX = e.touches[0].clientX;
+                clientY = e.touches[0].clientY;
+            } else {
+                clientX = e.clientX;
+                clientY = e.clientY;
+            }
+
+            const scale = getScale();
+            const clickX = (clientX - rect.left) / scale.x;
+            const clickY = (clientY - rect.top) / scale.y;
+
+            return {
+                x: clickX,
+                y: clickY
+            };
+        }
+
+        // Draw and remove elements on canvas grid
+        function handleWorkspaceDraw(e) {
+            if (gameState !== "editor" || !isMouseDown) return;
+
+            const coords = getCanvasCoordinates(e);
+            const gridSnap = 20;
+
+            // Coordinate with editor view offsets
+            const worldX = coords.x + editor.cameraX;
+            const snapX = Math.round(worldX / gridSnap) * gridSnap;
+            const snapY = Math.round(coords.y / gridSnap) * gridSnap;
+
+            // Restrict vertical boundary to maintain clean road placement
+            if (snapY > GROUND_Y + 40 || snapY < 40) return;
+
+            // Avoid double placement in active coordinates
+            if (snapX === lastPlacedGridX && snapY === lastPlacedGridY) return;
+            lastPlacedGridX = snapX;
+            lastPlacedGridY = snapY;
+
+            // Process erasure/eraser tools
+            if (editor.activeTool === "eraser" || e.button === 2) {
+                // Remove overlapping platforms
+                editor.platforms = editor.platforms.filter(p => {
+                    return !(snapX >= p.x && snapX <= p.x + p.width && snapY >= p.y - 10 && snapY <= p.y + 20);
+                });
+                // Remove overlapping items
+                editor.items = editor.items.filter(item => {
+                    const dist = Math.hypot(item.x - snapX, item.y - snapY);
+                    return dist > 30;
+                });
+                // Remove overlapping hazards
+                editor.obstacles = editor.obstacles.filter(obs => {
+                    const dist = Math.hypot(obs.x - snapX, (obs.y || GROUND_Y) - snapY);
+                    return dist > 40;
+                });
+                return;
+            }
+
+            // Execute placement tools
+            if (editor.activeTool === "platform") {
+                editor.platforms.push({
+                    x: snapX - 80,
+                    y: snapY,
+                    width: 160,
+                    height: 14
+                });
+            } else if (editor.activeTool === "springboard") {
+                editor.obstacles.push({
+                    x: snapX - 25,
+                    type: "springboard",
+                    width: 50,
+                    height: 20,
+                    y: GROUND_Y,
+                    hit: false
+                });
+            } else if (editor.activeTool === "pothole") {
+                editor.obstacles.push({
+                    x: snapX - 30,
+                    type: "pothole",
+                    width: 65,
+                    height: 16,
+                    hit: false
+                });
+            } else if (editor.activeTool === "spill") {
+                editor.obstacles.push({
+                    x: snapX - 25,
+                    type: "spill",
+                    width: 50,
+                    height: 10,
+                    hit: false
+                });
+            } else if (editor.activeTool === "trash") {
+                editor.obstacles.push({
+                    x: snapX - 20,
+                    type: "trash",
+                    width: 45,
+                    height: 50,
+                    hit: false
+                });
+            } else if (editor.activeTool === "rogue_cart") {
+                editor.obstacles.push({
+                    x: snapX - 30,
+                    type: "rogue_cart",
+                    width: 60,
+                    height: 70,
+                    triggered: false,
+                    vx: 0,
+                    y: GROUND_Y,
+                    hit: false
+                });
+            } else if (editor.activeTool === "bird") {
+                editor.obstacles.push({
+                    x: snapX - 22,
+                    y: snapY,
+                    startY: snapY,
+                    type: "bird",
+                    width: 44,
+                    height: 32,
+                    triggered: false,
+                    vx: 0,
+                    wingFlap: Math.random() * Math.PI,
+                    hit: false
+                });
+            } else if (editor.activeTool === "manager") {
+                editor.obstacles.push({
+                    x: snapX - 25,
+                    y: GROUND_Y,
+                    type: "manager",
+                    width: 50,
+                    height: 90,
+                    patrolLeft: snapX - 120,
+                    patrolRight: snapX + 120,
+                    vx: 2.0,
+                    frame: 0,
+                    hit: false
+                });
+            } else if (editor.activeTool === "food") {
+                const template = groceryTemplates[Math.floor(Math.random() * groceryTemplates.length)];
+                editor.items.push({
+                    x: snapX,
+                    y: snapY,
+                    type: "food",
+                    char: template.char,
+                    color: template.color,
+                    points: template.points,
+                    collected: false
+                });
+            } else if (editor.activeTool === "chest") {
+                editor.items.push({
+                    x: snapX,
+                    y: snapY,
+                    type: "chest",
+                    char: "📦",
+                    color: "#fbbf24",
+                    points: 150,
+                    collected: false,
+                    opened: false
+                });
+            }
+        }
+
+        // Pointer event attachments
+        canvas.addEventListener("mousedown", (e) => {
+            if (gameState !== "editor") return;
+            isMouseDown = true;
+            lastPlacedGridX = -9999;
+            lastPlacedGridY = -9999;
+            handleWorkspaceDraw(e);
+        });
+
+        canvas.addEventListener("mousemove", (e) => {
+            handleWorkspaceDraw(e);
+        });
+
+        window.addEventListener("mouseup", () => {
+            isMouseDown = false;
+        });
+
+        // Touch event translations for workspace drawing
+        canvas.addEventListener("touchstart", (e) => {
+            if (gameState !== "editor") return;
+            isMouseDown = true;
+            handleWorkspaceDraw(e);
+        });
+        canvas.addEventListener("touchmove", (e) => {
+            if (gameState !== "editor") return;
+            handleWorkspaceDraw(e);
+        });
+        canvas.addEventListener("touchend", () => {
+            isMouseDown = false;
+        });
+
+        // Prevent standard canvas right click menus
+        canvas.addEventListener("contextmenu", (e) => {
+            e.preventDefault();
+        });
+
+        function updatePhysics() {
+            if (gameState !== "playing" && gameState !== "editor_test") return;
+
+            let activeConf = LEVELS[currentLevelIndex];
+            if (gameState === "editor_test") {
+                activeConf = editor;
+            }
+
+            const finishLineX = activeConf.mapWidth - 300;
+
+            // Golden Hour Activation Spontaneous Triggers (Every 3600 pixels to make it less common)
+            if (player.x - lastGoldenHourTriggerX > 3600 && goldenHourTimer <= 0) {
+                goldenHourTimer = 300; // 10 seconds (approx 30 frames/sec check cycle)
+                lastGoldenHourTriggerX = player.x;
+                showAnnouncement("🛒 GOLDEN HOUR x2 RUSH!");
+                sound.playLevelUp();
+            }
+
+            // Decrement Rush hour countdown
+            if (goldenHourTimer > 0) {
+                goldenHourTimer--;
+                if (Math.random() > 0.6) {
+                    spawnParticles(player.x + 10, player.y - Math.random() * 50, "#fbbf24", 2, "⭐");
+                }
+            }
+
+            // Handle slide spin states
+            if (player.spinTime > 0) {
+                player.spinTime--;
+                player.vx = 2.0; 
+                player.wheelAngle += 0.35;
+                if (player.isJumping) {
+                    player.y += player.vy;
+                    player.vy += activeConf.gravity;
+                    if (player.y >= GROUND_Y) {
+                        player.y = GROUND_Y;
+                        player.vy = 0;
+                        player.isJumping = false;
+                    }
+                }
+                player.runFrame += 0.5;
+
+                // Lock camera
+                let targetCam = player.x - LOGICAL_WIDTH * 0.3;
+                if (targetCam < 0) targetCam = 0;
+                const maxCam = activeConf.mapWidth - LOGICAL_WIDTH;
+                if (targetCam > maxCam) targetCam = maxCam;
+                cameraX += (targetCam - cameraX) * 0.12;
+                return;
+            }
+
+            // Compute velocities
+            let direction = 0;
+            if (gameKeys['d'] || touchRight) direction = 1;
+            if (gameKeys['a'] || touchLeft) direction = -1;
+
+            const speedMult = 1 + (upgrades.speed * 0.12);
+            if (direction > 0) {
+                player.vx += 0.45 * speedMult;
+            } else if (direction < 0) {
+                player.vx -= 0.45 * speedMult;
+            } else {
+                player.vx *= 0.80; // brakes friction
+            }
+
+            // Cap speeds
+            const limit = activeConf.baseSpeed * speedMult;
+            if (player.vx > limit) player.vx = limit;
+            if (player.vx < -limit) player.vx = -limit;
+
+            player.x += player.vx;
+
+            // Restrict coordinates
+            if (player.x < 30) {
+                player.x = 30;
+                player.vx = 0;
+            }
+            if (player.x > activeConf.mapWidth - player.width - 30) {
+                player.x = activeConf.mapWidth - player.width - 30;
+                player.vx = 0;
+            }
+
+            // Handle platform landing frames
+            let landed = false;
+            if (player.vy >= 0) {
+                const prevFeetY = player.y - player.vy;
+                for (let i = 0; i < platforms.length; i++) {
+                    const plat = platforms[i];
+                    if (player.x + player.width - 20 >= plat.x && player.x + 20 <= plat.x + plat.width) {
+                        if (prevFeetY <= plat.y && player.y + player.vy + activeConf.gravity >= plat.y) {
+                            player.y = plat.y;
+                            player.vy = 0;
+                            player.isJumping = false;
+                            player.jumpCount = 0;
+                            landed = true;
+                            player.currentPlatform = plat;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            // Fall off platform check
+            if (player.currentPlatform && !landed) {
+                const plat = player.currentPlatform;
+                if (player.x + player.width - 20 < plat.x || player.x + 20 > plat.x + plat.width) {
+                    player.currentPlatform = null;
+                    player.isJumping = true; 
+                }
+            }
+
+            // Free fall equations
+            if (player.isJumping && !landed) {
+                player.y += player.vy;
+                player.vy += activeConf.gravity;
+
+                if (player.y >= GROUND_Y) {
+                    player.y = GROUND_Y;
+                    player.vy = 0;
+                    player.isJumping = false;
+                    player.jumpCount = 0;
+                    spawnParticles(player.x + 35, GROUND_Y, "#94a3b8", 3);
+                }
+            }
+
+            // Animate runners
+            if (Math.abs(player.vx) > 0.1) {
+                player.runFrame += 0.15 * Math.abs(player.vx);
+                player.wheelAngle += 0.08 * player.vx;
+            }
+
+            // Smooth horizontal scroll camera
+            let targetCamera = player.x - LOGICAL_WIDTH * 0.3;
+            if (targetCamera < 0) targetCamera = 0;
+            const maxScrollX = activeConf.mapWidth - LOGICAL_WIDTH;
+            if (targetCamera > maxScrollX) targetCamera = maxScrollX;
+
+            cameraX += (targetCamera - cameraX) * 0.12;
+
+            if (player.x < cameraX) {
+                player.x = cameraX;
+                player.vx = Math.max(0, player.vx);
+            }
+
+            // Goal reached check
+            if (player.x >= finishLineX) {
+                triggerLevelWin();
+                return;
+            }
+
+            const basketWidth = player.width + (upgrades.magnet * 15);
+            const basketLeft = player.x + 35 - (upgrades.magnet * 7.5);
+            const basketRight = player.x + basketWidth;
+            const basketTop = player.y - 45;
+            const basketBottom = player.y + 10;
+
+            // Grocery and cash collections
+            for (let i = items.length - 1; i >= 0; i--) {
+                const item = items[i];
+                if (item.collected) continue;
+
+                if (
+                    item.x >= basketLeft && 
+                    item.x <= basketRight && 
+                    item.y >= basketTop && 
+                    item.y <= basketBottom
+                ) {
+                    item.collected = true;
+                    // Double point multi check
+                    let multiplier = (goldenHourTimer > 0) ? 2 : 1;
+
+                    if (item.type === "chest") {
+                        item.opened = true;
+                        score += 150 * multiplier;
+                        playerMoney += 45 * multiplier; 
+                        sound.playChest();
+                        spawnParticles(item.x, item.y - 10, "#fbbf24", 7, "🪙");
+                    } else if (item.type === "cash") {
+                        score += 50 * multiplier;
+                        playerMoney += 15 * multiplier;
+                        sound.playCoin();
+                        spawnParticles(item.x, item.y, "#10b981", 4, "💵");
+                    } else {
+                        score += item.points * multiplier;
+                        sound.playCollect();
+                        spawnParticles(item.x, item.y, item.color, 4, item.char);
+                    }
+
+                    // Pile items visually inside the cart up to a cap of 24
+                    if (player.cartBasketItems.length < 24) {
+                        player.cartBasketItems.push({
+                            char: item.char,
+                            ox: Math.random() * 32 - 16,
+                            oy: Math.random() * -18 - 10
+                        });
+                    }
+                }
+            }
+
+            for (let i = obstacles.length - 1; i >= 0; i--) {
+                const obs = obstacles[i];
+                if (obs.hit) continue;
+
+                // SPRINGBOARD Jump slingshot logic
+                if (obs.type === "springboard") {
+                    const springLeft = obs.x;
+                    const springRight = obs.x + obs.width;
+                    const playerLeft = player.x + 20;
+                    const playerRight = player.x + player.width - 20;
+
+                    // Landing directly on springboard
+                    if (
+                        playerRight >= springLeft && 
+                        playerLeft <= springRight && 
+                        player.y + player.vy >= GROUND_Y - 20 &&
+                        player.y <= GROUND_Y + 5
+                    ) {
+                        player.y = GROUND_Y;
+                        player.vy = -18; // slingshot jump!
+                        player.isJumping = true;
+                        sound.playSpring();
+                        spawnParticles(obs.x + 25, GROUND_Y - 10, "#4ade80", 6, "🦘");
+                        obs.hit = true;
+                        // reset springboard hit state shortly
+                        setTimeout(() => { obs.hit = false; }, 400);
+                        continue;
+                    }
+                }
+
+                // AI PATROL CHICKOUT MANAGER Logic
+                if (obs.type === "manager") {
+                    obs.x += obs.vx;
+                    obs.frame += 0.15;
+                    if (obs.x < obs.patrolLeft) {
+                        obs.x = obs.patrolLeft;
+                        obs.vx = Math.abs(obs.vx);
+                    } else if (obs.x > obs.patrolRight) {
+                        obs.x = obs.patrolRight;
+                        obs.vx = -Math.abs(obs.vx);
+                    }
+                }
+
+                // Rogue Carts rolling trigger
+                if (obs.type === "rogue_cart") {
+                    const relative = obs.x - player.x;
+                    if (relative < 550 && !obs.triggered) {
+                        obs.triggered = true;
+                        obs.vx = -4.0 - ((activeConf.number || 1) * 0.4);
+                    }
+                    if (obs.triggered) {
+                        obs.x += obs.vx;
+                    }
+                }
+
+                // Avian bird flight swoop triggers
+                if (obs.type === "bird") {
+                    const relative = obs.x - player.x;
+                    if (relative < 600 && !obs.triggered) {
+                        obs.triggered = true;
+                        obs.vx = -5.0 - ((activeConf.number || 1) * 0.35);
+                    }
+                    if (obs.triggered) {
+                        obs.x += obs.vx;
+                        obs.y = obs.startY + Math.sin(obs.x * 0.05) * 30;
+                        obs.wingFlap += 0.22;
+                    }
+                }
+
+                // Collision box checks
+                const playerLeft = player.x + 10;
+                const playerRight = player.x + player.width - 5;
+                const playerBottom = player.y;
+                const playerTop = player.y - player.height;
+
+                let collided = false;
+
+                // Fix: Pothole air-hit check - only damages when player is at ground level
+                if (obs.type === "pothole") {
+                    const isOverlapping = (playerRight >= obs.x && playerLeft <= obs.x + obs.width);
+                    const isPlayerOnGround = (player.y >= GROUND_Y - 15);
+                    if (isOverlapping && isPlayerOnGround) {
+                        collided = true;
+                    }
+                } else if (obs.type === "spill") {
+                    const isOverlapping = (playerRight >= obs.x && playerLeft <= obs.x + obs.width);
+                    const isPlayerOnGround = (player.y >= GROUND_Y - 15);
+                    if (isOverlapping && isPlayerOnGround) {
+                        obs.hit = true;
+                        player.spinTime = 50; 
+                        sound.playHit();
+                        spawnParticles(obs.x + obs.width / 2, GROUND_Y, "#bae6fd", 8);
+                    }
+                } else if (obs.type === "bird") {
+                    const obsLeft = obs.x;
+                    const obsRight = obs.x + obs.width;
+                    const obsTop = obs.y;
+                    const obsBottom = obs.y + obs.height;
+
+                    if (
+                        playerRight >= obsLeft &&
+                        playerLeft <= obsRight &&
+                        playerBottom >= obsTop &&
+                        playerTop <= obsBottom
+                    ) {
+                        collided = true;
+                    }
+                } else if (obs.type === "manager") {
+                    // Manager vertical hitbox bounds
+                    const obsLeft = obs.x;
+                    const obsRight = obs.x + obs.width;
+                    const obsTop = GROUND_Y - obs.height;
+                    if (
+                        playerRight >= obsLeft &&
+                        playerLeft <= obsRight &&
+                        playerBottom >= obsTop &&
+                        playerTop <= GROUND_Y
+                    ) {
+                        collided = true;
+                    }
+                } else if (obs.type !== "springboard") {
+                    const obsLeft = obs.x + 6;
+                    const obsRight = obs.x + obs.width - 6;
+                    const obsTop = obs.type === "rogue_cart" ? GROUND_Y - obs.height + 15 : GROUND_Y - obs.height;
+
+                    if (
+                        playerRight >= obsLeft &&
+                        playerLeft <= obsRight &&
+                        playerBottom >= obsTop &&
+                        playerTop <= GROUND_Y
+                    ) {
+                        collided = true;
+                    }
+                }
+
+                if (collided) {
+                    obs.hit = true;
+                    lives--;
+                    sound.playHit();
+
+                    const color = obs.type === "trash" ? "#475569" : (obs.type === "bird" ? "#a855f7" : "#e11d48");
+                    spawnParticles(obs.x + obs.width / 2, obs.y || (GROUND_Y - 20), color, 8);
+                    player.vx = -3.5; // recoil impact
+
+                    updateHUD();
+
+                    if (lives <= 0) {
+                        triggerGameOver();
+                    }
+                }
+            }
+
+            // Animate active particles
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.alpha = p.life / 30;
+                p.life--;
+
+                if (p.life <= 0) {
+                    particles.splice(i, 1);
+                }
+            }
+
+            updateHUD();
+        }
+
+        function drawPlayer(ctx, scaleX, scaleY) {
+            const px = (player.x - cameraX) * scaleX;
+            const py = player.y * scaleY;
+            const pw = player.width * scaleX;
+            const ph = player.height * scaleY;
+
+            ctx.save();
+
+            // Slipped spin rotation
+            if (player.spinTime > 0) {
+                ctx.translate(px + pw / 2, py - ph / 2);
+                ctx.rotate((player.spinTime * 15 * Math.PI) / 180);
+                ctx.translate(-(px + pw / 2), -(py - ph / 2));
+            }
+
+            // Head and cap
+            ctx.fillStyle = "#e2e8f0"; 
+            ctx.strokeStyle = "#020617";
+            ctx.lineWidth = 3.5;
+
+            const legXOffset = Math.sin(player.runFrame) * 6;
+            const shopperX = px + 10 * scaleX;
+            const shopperY = py - 40 * scaleY;
+
+            const headRadius = 11 * scaleX;
+            const headX = shopperX + 2 * scaleX;
+            const headY = shopperY - 32 * scaleY;
+            
+            ctx.beginPath();
+            ctx.arc(headX, headY, headRadius, 0, Math.PI * 2);
+            ctx.fillStyle = "#fbcfe8";
+            ctx.fill();
+            ctx.stroke();
+
+            // Hair
+            ctx.beginPath();
+            ctx.arc(headX, headY - 4, headRadius - 2, Math.PI, 0);
+            ctx.fillStyle = "#0284c7";
+            ctx.fill();
+
+            // Torso (Shirt)
+            ctx.beginPath();
+            ctx.moveTo(shopperX, shopperY);
+            ctx.lineTo(shopperX + 5 * scaleX, shopperY - 25 * scaleY);
+            ctx.strokeStyle = "#020617";
+            ctx.lineWidth = 14 * scaleX; 
+            ctx.lineCap = "round";
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(shopperX, shopperY);
+            ctx.lineTo(shopperX + 5 * scaleX, shopperY - 25 * scaleY);
+            ctx.strokeStyle = "#e11d48"; // Red shirt
+            ctx.lineWidth = 10 * scaleX;
+            ctx.stroke();
+
+            // Legs
+            ctx.beginPath();
+            ctx.moveTo(shopperX, shopperY);
+            ctx.lineTo(shopperX - legXOffset - 12 * scaleX, py - 5 * scaleY);
+            ctx.strokeStyle = "#1e293b"; 
+            ctx.lineWidth = 6 * scaleX;
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(shopperX, shopperY);
+            ctx.lineTo(shopperX + legXOffset + 12 * scaleX, py - 5 * scaleY);
+            ctx.strokeStyle = "#334155";
+            ctx.lineWidth = 6 * scaleX;
+            ctx.stroke();
+
+            // Arms holding cart handle
+            const handleX = px + 44 * scaleX;
+            const handleY = py - 46 * scaleY;
+            ctx.beginPath();
+            ctx.moveTo(shopperX + 4 * scaleX, shopperY - 20 * scaleY);
+            ctx.lineTo(handleX, handleY);
+            ctx.strokeStyle = "#fbcfe8";
+            ctx.lineWidth = 5 * scaleX;
+            ctx.stroke();
+
+            // 2. Shopping Cart basket outline
+            ctx.strokeStyle = "#cbd5e1"; 
+            ctx.lineWidth = 3.5;
+            ctx.lineCap = "round";
+
+            const bx1 = px + 40 * scaleX;
+            const by1 = py - 48 * scaleY;
+            const bx2 = px + (88 + (upgrades.magnet * 5)) * scaleX; // Expanded magnet basket
+            const by2 = py - 48 * scaleY;
+            const bx3 = px + (78 + (upgrades.magnet * 5)) * scaleX;
+            const by3 = py - 12 * scaleY;
+            const bx4 = px + 46 * scaleX;
+            const by4 = py - 12 * scaleY;
+
+            ctx.beginPath();
+            ctx.moveTo(bx1, by1);
+            ctx.lineTo(bx4, by4);
+            ctx.lineTo(bx3, by3);
+            ctx.lineTo(bx2, by2);
+            ctx.closePath();
+            ctx.fillStyle = "rgba(100, 116, 139, 0.18)";
+            ctx.fill();
+            ctx.stroke();
+
+            // Grid wireframe details
+            ctx.strokeStyle = "rgba(203, 213, 225, 0.5)";
+            ctx.lineWidth = 1.5;
+            for (let i = 1; i < 4; i++) {
+                const r = i / 4;
+                ctx.beginPath();
+                ctx.moveTo(bx1 + (bx4 - bx1) * r, by1 + (by4 - by1) * r);
+                ctx.lineTo(bx2 + (bx3 - bx2) * r, by2 + (by3 - by2) * r);
+                ctx.stroke();
+            }
+            for (let i = 1; i < 6; i++) {
+                const r = i / 6;
+                ctx.beginPath();
+                ctx.moveTo(bx1 + (bx2 - bx1) * r, by1 + (by2 - by1) * r);
+                ctx.lineTo(bx4 + (bx3 - bx4) * r, by4 + (by3 - by4) * r);
+                ctx.stroke();
+            }
+
+            // Chassis supports
+            ctx.strokeStyle = "#94a3b8"; 
+            ctx.lineWidth = 4 * scaleX;
+            ctx.beginPath();
+            ctx.moveTo(bx1, by1);
+            ctx.lineTo(px + 36 * scaleX, py - 52 * scaleY);
+            ctx.moveTo(bx4, by4);
+            ctx.lineTo(px + 40 * scaleX, py - 6 * scaleY);
+            ctx.lineTo(px + (74 + (upgrades.magnet * 2)) * scaleX, py - 6 * scaleY);
+            ctx.stroke();
+
+            // Wheels rotation
+            const rWheelAngle = player.wheelAngle;
+            drawWheel(ctx, px + 44 * scaleX, py - 4 * scaleY, 7.5 * scaleX, rWheelAngle);
+            drawWheel(ctx, px + (78 + (upgrades.magnet * 5)) * scaleX, py - 4 * scaleY, 7.5 * scaleX, rWheelAngle);
+
+            // Draw stacked food objects inside (Performance capped at top 6 items)
+            const visibleItemsLimit = 6;
+            const startIdx = Math.max(0, player.cartBasketItems.length - visibleItemsLimit);
+            for (let idx = startIdx; idx < player.cartBasketItems.length; idx++) {
+                const f = player.cartBasketItems[idx];
+                ctx.fillStyle = "#ffffff";
+                ctx.font = `${14 * scaleX}px Arial`;
+                ctx.fillText(f.char, bx1 + (20 * scaleX) + f.ox * scaleX, by4 - (14 * scaleY) + f.oy * scaleY);
+            }
+
+            ctx.restore();
+        }
+
+        function drawWheel(ctx, x, y, radius, angle) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(angle);
+
+            ctx.beginPath();
+            ctx.arc(0, 0, radius, 0, Math.PI * 2);
+            ctx.fillStyle = "#1e293b";
+            ctx.fill();
+            ctx.strokeStyle = "#94a3b8";
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(-radius + 1, 0);
+            ctx.lineTo(radius - 1, 0);
+            ctx.moveTo(0, -radius + 1);
+            ctx.lineTo(0, radius - 1);
+            ctx.strokeStyle = "#e2e8f0";
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(0, 0, radius * 0.25, 0, Math.PI * 2);
+            ctx.fillStyle = "#475569";
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        function drawBackground(ctx, scaleX, scaleY) {
+            let activeConf = LEVELS[currentLevelIndex];
+            let activeCam = cameraX;
+
+            if (gameState === "editor" || gameState === "editor_test") {
+                activeConf = editor;
+                activeCam = (gameState === "editor") ? editor.cameraX : cameraX;
+            }
+
+            // Sky gradient fill
+            const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            grad.addColorStop(0, activeConf.colorSky);
+            grad.addColorStop(1, "#030712");
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Apply Warm Golden hour color overlay tint
+            if (goldenHourTimer > 0) {
+                const goldGrad = ctx.createRadialGradient(canvas.width / 2, canvas.height / 2, 50, canvas.width / 2, canvas.height / 2, canvas.width);
+                goldGrad.addColorStop(0, "rgba(245, 158, 11, 0.18)");
+                goldGrad.addColorStop(1, "rgba(120, 53, 15, 0.05)");
+                ctx.fillStyle = goldGrad;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+            }
+
+            // Weather stars
+            if (activeConf.weather === "stars") {
+                ctx.fillStyle = "#ffffff";
+                for (let i = 0; i < 40; i++) {
+                    const sx = ((i * 324.23 + 52.5) % canvas.width);
+                    const sy = ((i * 721.49 + 12.2) % (GROUND_Y * scaleY));
+                    ctx.fillRect(sx, sy, 2, 2);
+                }
+            }
+
+            // Cyberpunk grid
+            if (activeConf.weather === "grid") {
+                ctx.strokeStyle = "rgba(16, 185, 129, 0.08)";
+                ctx.lineWidth = 2;
+                const spacing = 60 * scaleX;
+                const offset = -(activeCam * scaleX) % spacing;
+                for (let i = offset; i < canvas.width; i += spacing) {
+                    ctx.beginPath();
+                    ctx.moveTo(i, 0);
+                    ctx.lineTo(i, GROUND_Y * scaleY);
+                    ctx.stroke();
+                }
+            }
+
+            // Render parallax Layer 1 & 2
+            backgroundDecors.forEach(decor => {
+                if (decor.type === "building") {
+                    const bx = (decor.x - activeCam * decor.speed) * scaleX;
+                    const bw = decor.width * scaleX;
+                    const bh = decor.height * scaleY;
+                    const by = (GROUND_Y - decor.height) * scaleY;
+
+                    if (bx + bw > 0 && bx < canvas.width) {
+                        ctx.fillStyle = decor.color;
+                        ctx.fillRect(bx, by, bw, bh);
+
+                        // Shelf windows or highlights
+                        ctx.fillStyle = "rgba(253, 224, 71, 0.08)";
+                        const winW = 4 * scaleX;
+                        const winH = 6 * scaleY;
+                        for (let wx = decor.x + 10; wx < decor.x + decor.width - 10; wx += 25) {
+                            for (let wy = GROUND_Y - decor.height + 15; wy < GROUND_Y - 15; wy += 35) {
+                                if (Math.sin(wx * 2.3 + wy) > 0.2) {
+                                    ctx.fillRect((wx - activeCam * decor.speed) * scaleX, wy * scaleY, winW, winH);
+                                }
+                            }
+                        }
+                    }
+                } else if (decor.type === "cloud" && decor.layer === 1) {
+                    const cx = (decor.x - activeCam * decor.speed) * scaleX;
+                    const cy = decor.y * scaleY;
+                    const cs = decor.size * scaleX;
+
+                    if (cx + cs > 0 && cx - cs < canvas.width) {
+                        ctx.fillStyle = "rgba(255, 255, 255, 0.05)";
+                        ctx.beginPath();
+                        ctx.arc(cx, cy, cs * 0.5, 0, Math.PI * 2);
+                        ctx.arc(cx + cs * 0.4, cy - 10 * scaleY, cs * 0.4, 0, Math.PI * 2);
+                        ctx.arc(cx - cs * 0.4, cy, cs * 0.35, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+            });
+
+            // Interactive rain/snow storms
+            if (activeConf.weather === "rain") {
+                ctx.strokeStyle = "rgba(186, 230, 253, 0.35)";
+                ctx.lineWidth = 1.5;
+                for (let i = 0; i < 20; i++) {
+                    const rx = (Math.sin(Date.now() * 0.005 + i * 23.4) * 0.5 + 0.5) * canvas.width;
+                    const ry = ((Date.now() * 0.8 + i * 41.2) % (GROUND_Y * scaleY));
+                    ctx.beginPath();
+                    ctx.moveTo(rx, ry);
+                    ctx.lineTo(rx - 4, ry + 15);
+                    ctx.stroke();
+                }
+            } else if (activeConf.weather === "snow") {
+                ctx.fillStyle = "rgba(255, 255, 255, 0.7)";
+                for (let i = 0; i < 20; i++) {
+                    const sx = (Math.sin(Date.now() * 0.002 + i * 47.1) * 0.5 + 0.5) * canvas.width;
+                    const sy = ((Date.now() * 0.25 + i * 32.7) % (GROUND_Y * scaleY));
+                    ctx.beginPath();
+                    ctx.arc(sx, sy, 3, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            // Draw Road
+            const roadY = GROUND_Y * scaleY;
+            const roadH = (LOGICAL_HEIGHT - GROUND_Y) * scaleY;
+            ctx.fillStyle = activeConf.colorRoad;
+            ctx.fillRect(0, roadY, canvas.width, roadH);
+
+            // Curb highlight line
+            ctx.fillStyle = "#1e293b";
+            ctx.fillRect(0, roadY, canvas.width, 4 * scaleY);
+
+            // Lanes scrolling dash lines
+            ctx.strokeStyle = activeConf.colorLine;
+            ctx.lineWidth = 4 * scaleY;
+            const dashW = 40 * scaleX;
+            const dashGap = 35 * scaleX;
+            const cycleDist = dashW + dashGap;
+            const scrollOffset = -(activeCam * scaleX) % cycleDist;
+
+            for (let x = scrollOffset - cycleDist; x < canvas.width + cycleDist; x += cycleDist) {
+                ctx.beginPath();
+                ctx.moveTo(x, roadY + 45 * scaleY);
+                ctx.lineTo(x + dashW, roadY + 45 * scaleY);
+                ctx.stroke();
+            }
+        }
+
+        function drawEntities(ctx, scaleX, scaleY) {
+            let activeCam = cameraX;
+            let drawPlatforms = platforms;
+            let drawObstacles = obstacles;
+            let drawItems = items;
+
+            if (gameState === "editor") {
+                activeCam = editor.cameraX;
+                drawPlatforms = editor.platforms;
+                drawObstacles = editor.obstacles;
+                drawItems = editor.items;
+            }
+
+            // 1. Draw Wood Scaffold Platforms
+            drawPlatforms.forEach(plat => {
+                const px = (plat.x - activeCam) * scaleX;
+                const py = plat.y * scaleY;
+                const pw = plat.width * scaleX;
+                const ph = plat.height * scaleY;
+
+                if (px + pw > 0 && px < canvas.width) {
+                    ctx.fillStyle = "#78350f"; 
+                    ctx.fillRect(px, py, pw, ph);
+
+                    ctx.strokeStyle = "#b45309"; 
+                    ctx.lineWidth = 2.5;
+                    ctx.strokeRect(px, py, pw, ph);
+
+                    // Under braces
+                    ctx.strokeStyle = "#451a03";
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(px + 10, py + ph);
+                    ctx.lineTo(px + 20, py + ph + 10 * scaleY);
+                    ctx.moveTo(px + pw - 10, py + ph);
+                    ctx.lineTo(px + pw - 20, py + ph + 10 * scaleY);
+                    ctx.stroke();
+                }
+            });
+
+            // 2. Draw Road Potholes, Spills, and Springboards
+            drawObstacles.forEach(obs => {
+                const ox = (obs.x - activeCam) * scaleX;
+                const oy = GROUND_Y * scaleY;
+                const ow = obs.width * scaleX;
+                const oh = obs.height * scaleY;
+
+                if (ox + ow > 0 && ox < canvas.width) {
+                    if (obs.type === "pothole") {
+                        ctx.fillStyle = obs.hit ? "#1e293b" : "#090d16";
+                        ctx.beginPath();
+                        ctx.ellipse(ox + ow / 2, oy + 4, ow / 2, oh / 2, 0, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        ctx.strokeStyle = obs.hit ? "rgba(71, 85, 105, 0.4)" : "rgba(239, 68, 68, 0.5)";
+                        ctx.lineWidth = 2;
+                        ctx.beginPath();
+                        ctx.ellipse(ox + ow / 2, oy + 4, ow / 2, oh / 2, 0, 0, Math.PI * 2);
+                        ctx.stroke();
+                    } else if (obs.type === "spill") {
+                        ctx.fillStyle = "rgba(14, 165, 233, 0.65)";
+                        ctx.beginPath();
+                        ctx.ellipse(ox + ow / 2, oy + 2, ow / 2, oh / 2, 0, 0, Math.PI * 2);
+                        ctx.fill();
+                        
+                        ctx.fillStyle = "#f59e0b";
+                        ctx.font = `bold ${10 * scaleX}px sans-serif`;
+                        ctx.fillText("⚠️", ox + ow / 2 - 5, oy - 8 * scaleY);
+                    } else if (obs.type === "springboard") {
+                        // Draw green spring bounce planks
+                        ctx.fillStyle = obs.hit ? "#fb7185" : "#10b981";
+                        ctx.strokeStyle = "#065f46";
+                        ctx.lineWidth = 3;
+                        ctx.fillRect(ox, oy - 15 * scaleY, ow, 15 * scaleY);
+                        ctx.strokeRect(ox, oy - 15 * scaleY, ow, 15 * scaleY);
+
+                        // Coiled spring coils details
+                        ctx.strokeStyle = "#34d399";
+                        ctx.lineWidth = 2;
+                        ctx.beginPath();
+                        ctx.moveTo(ox + 10, oy);
+                        ctx.lineTo(ox + 15, oy - 7 * scaleY);
+                        ctx.lineTo(ox + 20, oy - 15 * scaleY);
+                        ctx.moveTo(ox + ow - 10, oy);
+                        ctx.lineTo(ox + ow - 15, oy - 7 * scaleY);
+                        ctx.lineTo(ox + ow - 20, oy - 15 * scaleY);
+                        ctx.stroke();
+
+                        ctx.fillStyle = "#ffffff";
+                        ctx.font = `bold ${10 * scaleX}px sans-serif`;
+                        ctx.fillText("🦘", ox + ow/2 - 6, oy - 18 * scaleY);
+                    }
+                }
+            });
+
+            // 3. Draw Collectibles
+            drawItems.forEach(item => {
+                if (item.collected) return;
+
+                const ix = (item.x - activeCam) * scaleX;
+                const iy = item.y * scaleY;
+
+                if (ix + 25 * scaleX > 0 && ix - 25 * scaleX < canvas.width) {
+                    if (item.type === "chest") {
+                        ctx.fillStyle = "#d97706";
+                        ctx.strokeStyle = "#451a03";
+                        ctx.lineWidth = 2.5;
+
+                        const cw = 32 * scaleX;
+                        const ch = 24 * scaleY;
+                        ctx.fillRect(ix - cw/2, iy - ch/2, cw, ch);
+                        ctx.strokeRect(ix - cw/2, iy - ch/2, cw, ch);
+
+                        // Keyhole lock
+                        ctx.fillStyle = "#facc15";
+                        ctx.fillRect(ix - 5, iy - 1, 10, 8);
+                        ctx.fillStyle = "#000";
+                        ctx.fillRect(ix - 1.5, iy + 2, 3, 4);
+
+                        // Ribbon highlight
+                        ctx.fillStyle = "#ef4444";
+                        ctx.fillRect(ix - 3, iy - ch/2, 6, ch);
+                    } else {
+                        ctx.font = `${28 * scaleX}px Arial`;
+                        ctx.textAlign = "center";
+                        ctx.textBaseline = "middle";
+                        ctx.fillText(item.char, ix, iy);
+                    }
+                }
+            });
+
+            // 4. Draw Obstacle Blockades, Rogue Carts, Birds, Patrol Checkout Manager
+            drawObstacles.forEach(obs => {
+                const tx = (obs.x - activeCam) * scaleX;
+                const ty = GROUND_Y * scaleY;
+                const tw = obs.width * scaleX;
+                const th = obs.height * scaleY;
+
+                if (tx + tw > 0 && tx < canvas.width) {
+                    if (obs.type === "trash") {
+                        ctx.save();
+                        ctx.translate(tx + tw / 2, ty - th / 2);
+
+                        ctx.fillStyle = obs.hit ? "rgba(100, 116, 139, 0.4)" : "#1e293b";
+                        ctx.strokeStyle = obs.hit ? "rgba(15, 23, 42, 0.4)" : "#0f172a";
+                        ctx.lineWidth = 3;
+
+                        ctx.beginPath();
+                        ctx.moveTo(-tw * 0.4, th * 0.5);
+                        ctx.bezierCurveTo(-tw * 0.6, -th * 0.3, tw * 0.6, -th * 0.3, tw * 0.4, th * 0.5);
+                        ctx.closePath();
+                        ctx.fill();
+                        ctx.stroke();
+
+                        ctx.beginPath();
+                        ctx.moveTo(0, -th * 0.35);
+                        ctx.lineTo(-8 * scaleX, -th * 0.55);
+                        ctx.lineTo(8 * scaleX, -th * 0.55);
+                        ctx.closePath();
+                        ctx.fillStyle = obs.hit ? "#94a3b8" : "#ea580c"; 
+                        ctx.fill();
+                        ctx.stroke();
+
+                        ctx.restore();
+                    } else if (obs.type === "rogue_cart") {
+                        ctx.save();
+                        ctx.translate(tx + tw / 2, ty - th / 2);
+
+                        ctx.strokeStyle = obs.hit ? "rgba(239, 68, 68, 0.4)" : "#f43f5e";
+                        ctx.lineWidth = 3;
+                        ctx.fillStyle = "rgba(239, 68, 68, 0.15)";
+
+                        ctx.beginPath();
+                        ctx.moveTo(-tw * 0.4, -th * 0.4);
+                        ctx.lineTo(tw * 0.4, -th * 0.4);
+                        ctx.lineTo(tw * 0.3, th * 0.2);
+                        ctx.lineTo(-tw * 0.3, th * 0.2);
+                        ctx.closePath();
+                        ctx.fill();
+                        ctx.stroke();
+
+                        ctx.fillStyle = "#0f172a";
+                        ctx.beginPath();
+                        ctx.arc(-tw * 0.25, th * 0.35, 6, 0, Math.PI * 2);
+                        ctx.arc(tw * 0.25, th * 0.35, 6, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        ctx.fillStyle = "#ef4444";
+                        ctx.font = `bold ${12 * scaleX}px sans-serif`;
+                        ctx.fillText("💢", -6, -th * 0.5);
+
+                        ctx.restore();
+                    } else if (obs.type === "bird") {
+                        ctx.save();
+                        ctx.translate(tx + tw / 2, ty - (GROUND_Y - obs.y) * scaleY);
+                        
+                        ctx.fillStyle = obs.hit ? "rgba(168, 85, 247, 0.4)" : "#a855f7";
+                        ctx.strokeStyle = obs.hit ? "rgba(88, 28, 135, 0.4)" : "#581c87";
+                        ctx.lineWidth = 2.5;
+
+                        const flap = Math.sin(obs.wingFlap) * 11 * scaleY;
+
+                        // Body
+                        ctx.beginPath();
+                        ctx.ellipse(0, 0, 15 * scaleX, 10 * scaleY, 0, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.stroke();
+
+                        ctx.fillStyle = "#ef4444";
+                        ctx.beginPath();
+                        ctx.arc(-6 * scaleX, -2 * scaleY, 3, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        ctx.fillStyle = "#eab308";
+                        ctx.beginPath();
+                        ctx.moveTo(-15 * scaleX, -2 * scaleY);
+                        ctx.lineTo(-22 * scaleX, 2 * scaleY);
+                        ctx.lineTo(-14 * scaleX, 4 * scaleY);
+                        ctx.closePath();
+                        ctx.fill();
+
+                        ctx.beginPath();
+                        ctx.moveTo(0, 0);
+                        ctx.quadraticCurveTo(10 * scaleX, -20 * scaleY + flap, 18 * scaleX, -15 * scaleY + flap);
+                        ctx.lineTo(8 * scaleX, 2 * scaleY);
+                        ctx.closePath();
+                        ctx.fillStyle = obs.hit ? "rgba(147, 51, 234, 0.4)" : "#9333ea";
+                        ctx.fill();
+                        ctx.stroke();
+
+                        ctx.restore();
+                    } else if (obs.type === "manager") {
+                        ctx.save();
+                        ctx.translate(tx + tw / 2, ty - th / 2);
+
+                        // Body/Suit
+                        ctx.fillStyle = obs.hit ? "#ef4444" : "#1e3a8a"; // Blue suit
+                        ctx.strokeStyle = "#0f172a";
+                        ctx.lineWidth = 3;
+                        ctx.beginPath();
+                        ctx.moveTo(-15 * scaleX, th * 0.4);
+                        ctx.lineTo(-12 * scaleX, -th * 0.1);
+                        ctx.lineTo(12 * scaleX, -th * 0.1);
+                        ctx.lineTo(15 * scaleX, th * 0.4);
+                        ctx.closePath();
+                        ctx.fill();
+                        ctx.stroke();
+
+                        // Tie
+                        ctx.fillStyle = "#ef4444";
+                        ctx.beginPath();
+                        ctx.moveTo(-3 * scaleX, -th * 0.1);
+                        ctx.lineTo(3 * scaleX, -th * 0.1);
+                        ctx.lineTo(5 * scaleX, th * 0.15);
+                        ctx.lineTo(0, th * 0.25);
+                        ctx.lineTo(-5 * scaleX, th * 0.15);
+                        ctx.closePath();
+                        ctx.fill();
+
+                        // Head
+                        ctx.fillStyle = "#fed7aa";
+                        ctx.beginPath();
+                        ctx.arc(0, -th * 0.25, 12 * scaleX, 0, Math.PI*2);
+                        ctx.fill();
+                        ctx.stroke();
+
+                        // Hair/Glasses
+                        ctx.fillStyle = "#334155";
+                        ctx.fillRect(-12 * scaleX, -th * 0.35, 24 * scaleX, 6 * scaleY);
+                        ctx.fillStyle = "#000000";
+                        ctx.fillRect(-6 * scaleX, -th * 0.28, 12 * scaleX, 3 * scaleY); // glasses
+
+                        // Clipboard hand wave
+                        let wave = Math.sin(obs.frame) * 15;
+                        ctx.save();
+                        ctx.translate(14 * scaleX, -th * 0.1);
+                        ctx.rotate((wave * Math.PI)/180);
+                        ctx.fillStyle = "#d97706"; // Wood clipboard
+                        ctx.fillRect(0, -15 * scaleY, 12 * scaleX, 16 * scaleY);
+                        ctx.fillStyle = "#f1f5f9"; // Paper
+                        ctx.fillRect(2 * scaleX, -13 * scaleY, 8 * scaleX, 12 * scaleY);
+                        ctx.restore();
+
+                        // Angry steam clouds details
+                        if (Math.sin(obs.frame) > 0.7) {
+                            ctx.fillStyle = "#ffffff";
+                            ctx.font = `bold ${10 * scaleX}px sans-serif`;
+                            ctx.fillText("💢", -8 * scaleX, -th * 0.42);
+                        }
+
+                        ctx.restore();
+                    }
+                }
+            });
+
+            // 5. Draw Checkout Stands Goal
+            let activeConf = LEVELS[currentLevelIndex];
+            if (gameState === "editor" || gameState === "editor_test") {
+                activeConf = editor;
+            }
+
+            const finishLineX = (activeConf.mapWidth - 300 - activeCam) * scaleX;
+            if (finishLineX + 220 * scaleX > 0 && finishLineX - 220 * scaleX < canvas.width) {
+                // Checkout stand box
+                ctx.fillStyle = "#1e293b";
+                ctx.strokeStyle = "#475569";
+                ctx.lineWidth = 3;
+                ctx.fillRect(finishLineX, (GROUND_Y - 140) * scaleY, 120 * scaleX, 140 * scaleY);
+                ctx.strokeRect(finishLineX, (GROUND_Y - 140) * scaleY, 120 * scaleX, 140 * scaleY);
+
+                // Sign board
+                ctx.fillStyle = "#0f172a";
+                ctx.fillRect(finishLineX - 10 * scaleX, (GROUND_Y - 190) * scaleY, 140 * scaleX, 40 * scaleY);
+                ctx.strokeStyle = "#10b981";
+                ctx.lineWidth = 3;
+                ctx.strokeRect(finishLineX - 10 * scaleX, (GROUND_Y - 190) * scaleY, 140 * scaleX, 40 * scaleY);
+
+                ctx.fillStyle = "#10b981";
+                ctx.font = `900 ${14 * scaleX}px 'Lexend Deca'`;
+                ctx.textAlign = "center";
+                ctx.fillText("REGISTER 🏁", finishLineX + 60 * scaleX, (GROUND_Y - 168) * scaleY);
+
+                // Goal light
+                const cycleColor = `hsl(${(Date.now() / 8) % 360}, 90%, 60%)`;
+                ctx.strokeStyle = "#64748b";
+                ctx.lineWidth = 4 * scaleX;
+                ctx.beginPath();
+                ctx.moveTo(finishLineX + 60 * scaleX, (GROUND_Y - 190) * scaleY);
+                ctx.lineTo(finishLineX + 60 * scaleX, (GROUND_Y - 240) * scaleY);
+                ctx.stroke();
+
+                ctx.fillStyle = cycleColor;
+                ctx.beginPath();
+                ctx.arc(finishLineX + 60 * scaleX, (GROUND_Y - 242) * scaleY, 10 * scaleX, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Cart item register scanner
+                ctx.fillStyle = "#f1f5f9";
+                ctx.font = `${32 * scaleX}px Arial`;
+                ctx.fillText("💵", finishLineX + 60 * scaleX, (GROUND_Y - 70) * scaleY);
+            }
+
+            // 6. Draw active particles
+            particles.forEach(p => {
+                ctx.save();
+                ctx.globalAlpha = p.alpha;
+                const pX = (p.x - activeCam) * scaleX;
+                const pY = p.y * scaleY;
+
+                if (p.emoji) {
+                    ctx.font = `${20 * scaleX}px Arial`;
+                    ctx.fillText(p.emoji, pX, pY);
+                } else {
+                    ctx.fillStyle = p.color;
+                    ctx.beginPath();
+                    ctx.arc(pX, pY, p.size * scaleX, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.restore();
+            });
+        }
+
+        function drawEditorGrid(ctx, scaleX, scaleY) {
+            if (gameState !== "editor") return;
+
+            // Render background grid markers
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.04)";
+            ctx.lineWidth = 1;
+            const gridSnap = 20 * scaleX;
+            const scrollOffset = -(editor.cameraX * scaleX) % gridSnap;
+
+            for (let x = scrollOffset; x < canvas.width; x += gridSnap) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, GROUND_Y * scaleY);
+                ctx.stroke();
+            }
+            for (let y = 0; y < GROUND_Y * scaleY; y += gridSnap) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(canvas.width, y);
+                ctx.stroke();
+            }
+
+            // Render finish line checkout helper indicator
+            const checkoutX = (editor.mapWidth - 300 - editor.cameraX) * scaleX;
+            ctx.strokeStyle = "rgba(239, 68, 68, 0.5)";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(checkoutX, 0);
+            ctx.lineTo(checkoutX, GROUND_Y * scaleY);
+            ctx.stroke();
+
+            ctx.fillStyle = "rgba(239, 68, 68, 0.5)";
+            ctx.font = `${10 * scaleX}px sans-serif`;
+            ctx.fillText("FINISH CHECKOUT LINE", checkoutX + 5, 20 * scaleY);
+        }
+
+        function gameLoop() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            const scales = getScale();
+
+            updatePhysics();
+            drawBackground(ctx, scales.x, scales.y);
+            drawEditorGrid(ctx, scales.x, scales.y);
+            drawEntities(ctx, scales.x, scales.y);
+
+            if (gameState === "playing" || gameState === "editor_test") {
+                drawPlayer(ctx, scales.x, scales.y);
+            }
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        window.onload = function () {
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>
